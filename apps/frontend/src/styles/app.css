@@ -74,7 +74,6 @@ b, strong { font-weight: 700; }
 .nav-item:hover { background: var(--surface); color: var(--ink); }
 .nav-item.active { background: var(--action-soft); color: var(--action); font-weight: 700; }
 .nav-item.active::before { content: ''; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--action); }
-.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted-2); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
@@ -522,7 +521,6 @@ tr.struck td .badge, tr.struck td .btn { text-decoration: none; }
 .btn.danger-solid:hover { filter: brightness(1.08); }
 
 /* ---- Phase 9: version + updates ---- */
-.sidebar-foot small { display: block; width: 100%; text-align: center; font-size: 10px; color: var(--muted-2); letter-spacing: 0; text-transform: none; margin-top: 2px; }
 .update-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
 .update-chip.ready { color: var(--ok); background: var(--ok-soft, rgba(60,194,168,.12)); border-radius: 999px; padding: 4px 4px 4px 12px; }
 .btn.small { padding: 4px 10px; font-size: 12px; min-height: 0; }

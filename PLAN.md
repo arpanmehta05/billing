@@ -149,7 +149,7 @@ How to build, install and publish updates: **[docs/RELEASE.md](docs/RELEASE.md)*
 - [x] **Auto-update** (electron-updater): checks only when online (20 s after start, then every 4 h), downloads quietly, installs when the app is closed or with **Restart now** in the top bar; Settings → App version shows the state + "Check for update". A "Before update" backup is made automatically before a new version changes the database
 - [x] Update address is set when building: any web folder (`BILLSARTHI_UPDATE_URL`) or GitHub Releases (`BILLSARTHI_GITHUB`); without it, updates come as a new Setup.exe (data kept)
 - [x] Tested end to end on this PC: installed 1.0.0, it found 1.0.1 on a test server, downloaded it, installed silently and reopened as 1.0.1
-- [x] App version shown in the sidebar
+- [x] App version shown in Settings → App version (not in the sidebar)
 - [x] `npm run typecheck` / `npm test` / `npm run dev` fixed for npm 12 / Node 24 on Windows
 - [ ] **To decide:** where updates are hosted (GitHub Releases or a web folder), then build the shop's installer with that address
 - [ ] Optional: code-signing certificate (removes the "Windows protected your PC" warning on first install)

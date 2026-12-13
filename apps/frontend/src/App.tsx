@@ -10,7 +10,7 @@ import Purchases from './pages/Purchases';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Udhaar from './pages/Udhaar';
-import UpdateChip, { useAppInfo } from './components/UpdateChip';
+import UpdateChip from './components/UpdateChip';
 
 const NAV = [
   { id: 'home', label: 'nav.home', icon: LayoutDashboard },
@@ -31,7 +31,6 @@ export default function App() {
   const [itemsFilter, setItemsFilter] = useState<ItemsFilter | null>(null);
   const go = (p: Page, filter?: ItemsFilter) => { setItemsFilter(filter ?? null); setPage(p); };
   const current = NAV.find((n) => n.id === page)!;
-  const [info] = useAppInfo();
 
   return (
     <div className="shell">
@@ -46,10 +45,6 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-foot" title={t('nav.offlineHint')}>
-          <span className="dot" />{t('nav.offline')}
-          {info && <small>v{info.version}</small>}
-        </div>
       </aside>
       <div className="main">
         <header className="topbar">
