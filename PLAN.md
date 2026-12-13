@@ -173,6 +173,7 @@ The opposite of Udhaar: there the shop *collects* money, here it *gives* money.
 - [x] Purchase entry asks **Paid in full / Pay later (udhaar) / Part paid** (+ cash, UPI, bank, cheque). Whatever is not paid goes to that supplier's khata
 - [x] Supplier name suggests as you type (with what you already owe them); a new name is saved as a supplier by itself
 - [x] Supplier khata: purchases (+) and payments (−) by date with the running "to pay"; **Payment diya** for full or part payment; a wrong payment can be undone (kept, struck out)
+- [x] **Print statement** for a supplier (A4 / PDF): purchases, payments and the balance to pay, to check against the supplier's own account
 - [x] Opening balance for what was owed before the app (old diary)
 - [x] Home: "To pay suppliers" under Udhaar outstanding; **cash paid to a supplier today comes out of "Cash in drawer"**
 - [x] Purchases list marks purchases still on udhaar

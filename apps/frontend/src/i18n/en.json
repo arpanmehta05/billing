@@ -489,5 +489,9 @@
   "sup.paidAll": "Fully paid, nothing goes to the khata",
   "dash.payable": "To pay suppliers",
   "dash.cashToSup": "after paying suppliers",
-  "pur.onKhata": "Udhaar"
+  "pur.onKhata": "Udhaar",
+  "sup.statement": "Supplier statement",
+  "sup.stTo": "Supplier",
+  "sup.stBalance": "Balance we have to pay",
+  "sup.stFoot": "Purchases and payments as per our records. Please check against your account and tell us of any difference."
 }

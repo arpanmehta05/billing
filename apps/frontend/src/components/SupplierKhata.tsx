@@ -1,11 +1,62 @@
 import { useCallback, useEffect, useState } from 'react';
-import { formatINR, formatShopDate } from '@bill/shared';
-import type { LedgerEntry, Supplier, SupplierLedger } from '@bill/shared';
-import { Pencil, Send, Undo2, X } from 'lucide-react';
+import { formatINR, formatShopDate, todayIso } from '@bill/shared';
+import type { LedgerEntry, ShopSettings, Supplier, SupplierLedger } from '@bill/shared';
+import { Pencil, Printer, Send, Undo2, X } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import SupplierPaymentForm from './SupplierPaymentForm';
 import SupplierForm from './SupplierForm';
+import PrintPreview from './PrintPreview';
+
+/** A4 statement of purchases and payments, to check against the supplier's own account (send as PDF on WhatsApp) */
+function SupplierStatement({ ledger, shop, describe }: { ledger: SupplierLedger; shop: ShopSettings; describe: (e: LedgerEntry) => string }) {
+  const { t } = useT();
+  const { supplier: s, entries } = ledger;
+  const live = entries.filter((e) => !e.cancelled);
+  return (
+    <div className="statement">
+      <div className="st-head">
+        <div>
+          <div className="st-shop">{shop.shopName}</div>
+          {shop.address && <div>{shop.address}</div>}
+          {shop.phone && <div>{t('bill.phone')}: {shop.phone}</div>}
+          {shop.gstin && <div>GSTIN: {shop.gstin}</div>}
+        </div>
+        <div className="st-title">
+          <b>{t('sup.statement')}</b>
+          <div>{formatShopDate(todayIso())}</div>
+        </div>
+      </div>
+      <div className="st-cust">
+        <span className="muted">{t('sup.stTo')}: </span><b>{s.name}</b>
+        {s.phone && <span> · {s.phone}</span>}
+        {s.gstin && <span> · GSTIN {s.gstin}</span>}
+        {s.address && <div>{s.address}</div>}
+      </div>
+      <table className="st-table">
+        <thead>
+          <tr><th>{t('col.date')}</th><th className="l">{t('udhar.details')}</th><th>{t('sup.debit')}</th><th>{t('sup.credit')}</th><th>{t('sup.toPay')}</th></tr>
+        </thead>
+        <tbody>
+          {live.map((e) => (
+            <tr key={`${e.kind}${e.id}`}>
+              <td>{e.date ? formatShopDate(e.date) : ''}</td>
+              <td className="l">{describe(e)}</td>
+              <td>{e.debitPaise ? formatINR(e.debitPaise) : ''}</td>
+              <td>{e.creditPaise ? formatINR(e.creditPaise) : ''}</td>
+              <td>{formatINR(e.balancePaise)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="st-total">
+        <span>{s.balancePaise >= 0 ? t('sup.stBalance') : t('udhar.advance')}</span>
+        <b>{formatINR(Math.abs(s.balancePaise))}</b>
+      </div>
+      <div className="st-foot">{t('sup.stFoot')}</div>
+    </div>
+  );
+}
 
 /** one supplier's khata: purchases on credit add, payments reduce; balance = still to pay */
 export default function SupplierKhata({ supplierId, onClose, onChanged }: { supplierId: number; onClose: () => void; onChanged: () => void }) {
@@ -14,6 +65,9 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [shop, setShop] = useState<ShopSettings | null>(null);
+  useEffect(() => { api<ShopSettings>('settings:get').then(setShop).catch(() => {}); }, []);
 
   const load = useCallback(() => {
     api<SupplierLedger>('supplier:ledger', supplierId).then(setLedger).catch((e: Error) => setError(e.message));
@@ -34,10 +88,10 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
   };
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !paying && !editing) onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !paying && !editing && !printing) onClose(); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [paying, editing, onClose]);
+  }, [paying, editing, printing, onClose]);
 
   const s = ledger?.supplier;
   return (
@@ -59,6 +113,7 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
         {s && (
           <div className="khata-actions">
             <button className="btn primary" onClick={() => setPaying(true)}><Send size={16} />{t('sup.payDiya')}</button>
+            <button className="btn" onClick={() => setPrinting(true)} disabled={!shop}><Printer size={16} />{t('udhar.printSt')}</button>
             <button className="btn" onClick={() => setEditing(true)}><Pencil size={16} />{t('sup.edit')}</button>
           </div>
         )}
@@ -92,6 +147,12 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
         </div>
       </div>
       {paying && s && <SupplierPaymentForm supplier={s} onClose={() => setPaying(false)} onSaved={() => { setPaying(false); changed(); }} />}
+      {printing && ledger && shop && (
+        <PrintPreview title={t('sup.statement')} subtitle={ledger.supplier.name} a4 deps={ledger}
+          pdfName={`${ledger.supplier.name} statement ${todayIso()}`} onClose={() => setPrinting(false)}>
+          <SupplierStatement ledger={ledger} shop={shop} describe={describe} />
+        </PrintPreview>
+      )}
       {editing && s && <SupplierForm supplier={s} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); changed(); }} />}
     </div>
   );
