@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# build output (made by npm run build / npm run dist)
+apps/backend/dist/
+apps/frontend/dist/
+release/
+
+# shop data must never go to GitHub
+*.db
+*.db-wal
+*.db-shm
+*.db.part
+backups/
+backup.json
+
+# secrets / local settings
+.env
+.env.*
+*.pfx
+*.p12
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

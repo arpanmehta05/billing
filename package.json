@@ -1,0 +1,26 @@
+{
+  "name": "bill-app",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,app \"npm -w @bill/frontend run dev\" \"npm -w @bill/backend run dev\"",
+    "build": "npm -w @bill/frontend run build && npm -w @bill/backend run build",
+    "dist": "npm run build && npm -w @bill/backend run dist",
+    "release": "npm run build && npm -w @bill/backend run release",
+    "rebuild": "npm -w @bill/backend run rebuild",
+    "typecheck": "npm --workspaces run typecheck",
+    "test": "node --test \"packages/shared/src/*.test.ts\" && npm -w @bill/backend run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "electron@39.8.10": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}
