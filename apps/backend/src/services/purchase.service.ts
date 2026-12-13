@@ -1,22 +1,25 @@
 import { LABEL_SQL } from './product.service.ts';
-import { GSTIN_RE, calcBill, isInterstate, isIsoDate } from '@bill/shared';
+import { GSTIN_RE, RECEIPT_MODES, calcBill, isInterstate, isIsoDate, todayIso } from '@bill/shared';
 import type { Purchase, PurchaseInput, PurchaseItem, PurchaseListQuery, PurchaseListResult, PurchaseSummary } from '@bill/shared';
 import type { Db } from '../db/connection.ts';
 import type { SettingsService } from './settings.service.ts';
 import type { StockService } from './stock.service.ts';
+import { createSupplierService } from './supplier.service.ts';
 
 const COLS = `id, supplier_name AS supplierName, supplier_gstin AS supplierGstin, invoice_no AS invoiceNo,
   invoice_date AS invoiceDate, notes, interstate, taxable_paise AS taxablePaise, cgst_paise AS cgstPaise,
-  sgst_paise AS sgstPaise, igst_paise AS igstPaise, total_paise AS totalPaise`;
+  sgst_paise AS sgstPaise, igst_paise AS igstPaise, total_paise AS totalPaise, supplier_id AS supplierId, on_khata AS onKhata,
+  (SELECT COALESCE(SUM(amount_paise), 0) FROM supplier_payments x WHERE x.purchase_id = purchases.id AND x.status = 'active') AS paidNowPaise`;
 
 const ITEM_COLS = `product_id AS productId, name, unit, qty, cost_paise AS costPaise, gst_rate AS gstRate, expiry_date AS expiryDate,
   taxable_paise AS taxablePaise, cgst_paise AS cgstPaise, sgst_paise AS sgstPaise, igst_paise AS igstPaise,
   total_paise AS totalPaise`;
 
-type Row = Omit<PurchaseSummary, 'interstate'> & { interstate: number };
-const toSummary = (r: Row): PurchaseSummary => ({ ...r, interstate: !!r.interstate });
+type Row = Omit<PurchaseSummary, 'interstate' | 'onKhata'> & { interstate: number; onKhata: number };
+const toSummary = (r: Row): PurchaseSummary => ({ ...r, interstate: !!r.interstate, onKhata: !!r.onKhata });
 
 export function createPurchaseService(db: Db, settings: SettingsService, stock: StockService) {
+  const suppliers = createSupplierService(db);
   const get = (id: number): Purchase => {
     const row = db.prepare(`SELECT ${COLS} FROM purchases WHERE id = ?`).get(id) as Row | undefined;
     if (!row) throw new Error('Purchase not found');
@@ -29,16 +32,20 @@ export function createPurchaseService(db: Db, settings: SettingsService, stock: 
 
     /** One transaction: purchase + items + stock plus + last cost price. */
     create(input: PurchaseInput): Purchase {
-      const supplier = String(input.supplierName ?? '').trim();
+      const supplier = String(input.supplierName ?? '').replace(/\s+/g, ' ').trim();
       if (!supplier) throw new Error('Supplier name is required');
       if (!input.items?.length) throw new Error('Add at least one item');
       const gstin = input.supplierGstin?.trim().toUpperCase() || null;
       if (gstin && !GSTIN_RE.test(gstin)) throw new Error('Invalid supplier GSTIN');
       const date = input.invoiceDate?.trim() || new Date().toLocaleDateString('sv-SE');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid invoice date');
+      if (input.paidPaise !== undefined && (!Number.isInteger(input.paidPaise) || input.paidPaise < 0)) throw new Error('Invalid amount paid');
+      const payMode = input.payMode ?? 'cash';
+      if (!(RECEIPT_MODES as readonly string[]).includes(payMode)) throw new Error('Invalid payment mode');
 
       return db.transaction((): Purchase => {
         const shop = settings.get();
+        const supplierId = suppliers.resolveForPurchase({ supplierId: input.supplierId, name: supplier, gstin });
         const applyTax = shop.scheme === 'regular'; // only regular shops claim input credit
         const interstate = applyTax && isInterstate(shop.gstin, gstin);
 
@@ -62,10 +69,14 @@ export function createPurchaseService(db: Db, settings: SettingsService, stock: 
         const id = db
           .prepare(
             `INSERT INTO purchases (supplier_name, supplier_gstin, invoice_no, invoice_date, notes, interstate,
-               taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+               taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, supplier_id, on_khata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1)`,
           )
           .run(supplier, gstin, input.invoiceNo?.trim() || null, date, input.notes?.trim() || null, interstate ? 1 : 0,
-            t.taxablePaise, t.cgstPaise, t.sgstPaise, t.igstPaise, t.grandTotalPaise - t.roundOffPaise).lastInsertRowid as number;
+            t.taxablePaise, t.cgstPaise, t.sgstPaise, t.igstPaise, t.grandTotalPaise - t.roundOffPaise, supplierId).lastInsertRowid as number;
+        // paid now (default: all of it); the rest stays in the supplier's khata
+        const total = t.grandTotalPaise - t.roundOffPaise;
+        const paid = input.paidPaise ?? total;
+        if (paid > 0) suppliers.payWithPurchase(supplierId, id, paid, payMode, date > todayIso() ? todayIso() : date);
 
         const ins = db.prepare(
           `INSERT INTO purchase_items (purchase_id, product_id, name, unit, qty, cost_paise, gst_rate, taxable_paise,

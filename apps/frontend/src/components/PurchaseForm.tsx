@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { calcBill, formatINR, itemLabel, fromPaise, isInterstate, toPaise } from '@bill/shared';
-import type { Product, Purchase, ShopSettings } from '@bill/shared';
+import { RECEIPT_MODES, calcBill, formatINR, itemLabel, fromPaise, isInterstate, toPaise } from '@bill/shared';
+import type { Product, Purchase, ReceiptMode, ShopSettings, Supplier } from '@bill/shared';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import { Trash2 } from 'lucide-react';
 import ItemSearch from './ItemSearch';
+import SupplierField from './SupplierField';
+
+type PayHow = 'full' | 'later' | 'part';
 
 interface Line { productId: number; name: string; unit: string; gstRate: number; qty: number; cost: string; expiry: string }
 
@@ -15,6 +18,10 @@ const toLine = (p: Product, qty = 1): Line => ({ productId: p.id, name: itemLabe
 export default function PurchaseForm({ shop, onClose, onSaved, initial }: { shop: ShopSettings; onClose: () => void; onSaved: () => void; initial?: Product[] }) {
   const { t } = useT();
   const [supplier, setSupplier] = useState('');
+  const [picked, setPicked] = useState<Supplier | null>(null);
+  const [payHow, setPayHow] = useState<PayHow>('full');
+  const [partAmt, setPartAmt] = useState('');
+  const [payMode, setPayMode] = useState<ReceiptMode>('cash');
   const [gstin, setGstin] = useState('');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [date, setDate] = useState(new Date().toLocaleDateString('sv-SE'));
@@ -49,12 +56,19 @@ export default function PurchaseForm({ shop, onClose, onSaved, initial }: { shop
   );
   const tax = totals.cgstPaise + totals.sgstPaise + totals.igstPaise;
   const grand = totals.grandTotalPaise - totals.roundOffPaise;
-  const canSave = lines.length > 0 && supplier.trim() !== '' && lines.every((l) => l.qty > 0);
+  const paidPaise = payHow === 'full' ? grand : payHow === 'later' ? 0 : Math.max(0, toPaise(partAmt || 0));
+  const toKhata = grand - paidPaise;
+  const canSave = lines.length > 0 && supplier.trim() !== '' && lines.every((l) => l.qty > 0) && (payHow !== 'part' || paidPaise > 0);
+  const pickSupplier = (s: Supplier | null) => {
+    setPicked(s);
+    if (s) { setSupplier(s.name); if (s.gstin && !gstin) setGstin(s.gstin); }
+  };
 
   const save = async () => {
     try {
       await api<Purchase>('stock:purchase', {
         supplierName: supplier, supplierGstin: gstin, invoiceNo, invoiceDate: date,
+        supplierId: picked?.id ?? null, paidPaise, payMode,
         items: lines.map((l) => ({ productId: l.productId, qty: l.qty, costPaise: toPaise(l.cost || 0), expiryDate: l.expiry || null })),
       });
       onSaved();
@@ -69,10 +83,7 @@ export default function PurchaseForm({ shop, onClose, onSaved, initial }: { shop
         <h2>{t('pur.newTitle')}</h2>
         <div className="form four">
           {error && <div className="error full">{error}</div>}
-          <div className="field">
-            <label>{t('pur.supplier')}</label>
-            <input className="input" value={supplier} onChange={(e) => setSupplier(e.target.value)} autoFocus />
-          </div>
+          <SupplierField value={supplier} onChange={setSupplier} picked={picked} onPick={pickSupplier} autoFocus />
           <div className="field">
             <label>{t('pur.supplierGstin')}</label>
             <input className="input" value={gstin} maxLength={15} onChange={(e) => setGstin(e.target.value.toUpperCase())} />
@@ -121,10 +132,36 @@ export default function PurchaseForm({ shop, onClose, onSaved, initial }: { shop
             </table>
             {lines.length === 0 && <div className="empty">{t('pur.noLines')}</div>}
           </div>
-          <div className="full pur-totals">
+          <div className="full pur-bottom">
+          <div className="pur-pay">
+            <label>{t('sup.payTitle')}</label>
+            <div className="chips">
+              {(['full', 'later', 'part'] as const).map((h) => (
+                <button key={h} type="button" className={`chip${payHow === h ? ' on' : ''}`} onClick={() => setPayHow(h)}>{t(`sup.pay.${h}` as const)}</button>
+              ))}
+            </div>
+            {payHow === 'part' && (
+              <input className="input pur-part" type="number" min="0.01" step="0.01" value={partAmt} placeholder={t('sup.partPh')}
+                onChange={(e) => setPartAmt(e.target.value)} autoFocus />
+            )}
+            {payHow !== 'later' && (
+              <div className="chips">
+                {RECEIPT_MODES.map((m) => (
+                  <button key={m} type="button" className={`chip small${payMode === m ? ' on' : ''}`} onClick={() => setPayMode(m)}>{t(`rmode.${m}` as const)}</button>
+                ))}
+              </div>
+            )}
+            {lines.length > 0 && (
+              <div className={`hint${toKhata > 0 ? ' warn-text' : toKhata < 0 ? ' ok-text' : ''}`}>
+                {toKhata > 0 ? `${t('sup.goesToKhata')}: ${formatINR(toKhata)}` : toKhata < 0 ? `${t('udhar.advance')}: ${formatINR(-toKhata)}` : t('sup.paidAll')}
+              </div>
+            )}
+          </div>
+          <div className="pur-totals">
             <div className="r-row"><span className="muted">{t('bill.taxable')}</span><span>{formatINR(totals.taxablePaise)}</span></div>
             {regular && <div className="r-row"><span className="muted">{t('pur.tax')} {igst ? '(IGST)' : '(CGST+SGST)'}</span><span>{formatINR(tax)}</span></div>}
             <div className="grand"><span>{t('bill.total')}</span><span>{formatINR(grand)}</span></div>
+          </div>
           </div>
         </div>
         <div className="modal-foot">

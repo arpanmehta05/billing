@@ -163,3 +163,18 @@ How to build, install and publish updates: **[docs/RELEASE.md](docs/RELEASE.md)*
 - Stock goes negative with a warning instead of blocking the sale
 - Cancelled bills return their stock
 - All money stored as whole paise, so no rounding errors
+
+---
+
+## Phase 10: Suppliers khata (what the shop has to pay)  `[x]`
+
+The opposite of Udhaar: there the shop *collects* money, here it *gives* money.
+- [x] **Suppliers** tab in the sidebar: every supplier, how much is still to pay, last purchase, last payment; total to pay at the top
+- [x] Purchase entry asks **Paid in full / Pay later (udhaar) / Part paid** (+ cash, UPI, bank, cheque). Whatever is not paid goes to that supplier's khata
+- [x] Supplier name suggests as you type (with what you already owe them); a new name is saved as a supplier by itself
+- [x] Supplier khata: purchases (+) and payments (−) by date with the running "to pay"; **Payment diya** for full or part payment; a wrong payment can be undone (kept, struck out)
+- [x] Opening balance for what was owed before the app (old diary)
+- [x] Home: "To pay suppliers" under Udhaar outstanding; **cash paid to a supplier today comes out of "Cash in drawer"**
+- [x] Purchases list marks purchases still on udhaar
+- [x] Old purchases (before this phase) become suppliers for suggestions but owe nothing (they were settled outside the app)
+- [x] English + Hindi; tests: `supplier.test.ts` (6)

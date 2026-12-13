@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, HandCoins, LayoutDashboard, Package, ReceiptText, ScrollText, Settings as SettingsIcon, Truck, type LucideIcon } from 'lucide-react';
+import { BarChart3, HandCoins, LayoutDashboard, Package, ReceiptText, ScrollText, Settings as SettingsIcon, Truck, Warehouse, type LucideIcon } from 'lucide-react';
 import Logo from './components/Logo';
 import { useT, type Key } from './i18n';
 import Billing from './pages/Billing';
@@ -9,6 +9,7 @@ import Items, { type ItemsFilter } from './pages/Items';
 import Purchases from './pages/Purchases';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import Suppliers from './pages/Suppliers';
 import Udhaar from './pages/Udhaar';
 import UpdateChip from './components/UpdateChip';
 
@@ -19,6 +20,7 @@ const NAV = [
   { id: 'udhaar', label: 'nav.udhaar', icon: HandCoins },
   { id: 'items', label: 'nav.items', icon: Package },
   { id: 'purchases', label: 'nav.purchases', icon: Truck },
+  { id: 'suppliers', label: 'nav.suppliers', icon: Warehouse },
   { id: 'reports', label: 'nav.reports', icon: BarChart3 },
   { id: 'settings', label: 'nav.settings', icon: SettingsIcon },
 ] as const satisfies readonly { id: string; label: Key; icon: LucideIcon }[];
@@ -59,7 +61,7 @@ export default function App() {
           </div>
         </header>
         <main className="content">
-          {page === 'home' ? <Dashboard go={go} /> : page === 'billing' ? <Billing /> : page === 'bills' ? <Bills /> : page === 'udhaar' ? <Udhaar /> : page === 'items' ? <Items key={itemsFilter ?? ''} initialFilter={itemsFilter} /> : page === 'purchases' ? <Purchases /> : page === 'reports' ? <Reports /> : <Settings go={go} />}
+          {page === 'home' ? <Dashboard go={go} /> : page === 'billing' ? <Billing /> : page === 'bills' ? <Bills /> : page === 'udhaar' ? <Udhaar /> : page === 'items' ? <Items key={itemsFilter ?? ''} initialFilter={itemsFilter} /> : page === 'purchases' ? <Purchases /> : page === 'suppliers' ? <Suppliers /> : page === 'reports' ? <Reports /> : <Settings go={go} />}
         </main>
       </div>
     </div>

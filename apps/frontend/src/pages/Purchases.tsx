@@ -56,7 +56,7 @@ export default function Purchases() {
               <tr key={p.id}>
                 <td className="muted">{p.invoiceDate}</td>
                 <td>{p.invoiceNo ?? '—'}</td>
-                <td>{p.supplierName}</td>
+                <td>{p.supplierName}{p.onKhata && p.paidNowPaise < p.totalPaise && <span className="badge udhaar">{t('pur.onKhata')} {formatINR(p.totalPaise - p.paidNowPaise)}</span>}</td>
                 <td className="num">{formatINR(p.taxablePaise)}</td>
                 <td className="num">{formatINR(p.cgstPaise + p.sgstPaise + p.igstPaise)}</td>
                 <td className="num">{formatINR(p.totalPaise)}</td>

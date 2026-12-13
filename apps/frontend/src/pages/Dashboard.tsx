@@ -7,7 +7,7 @@ import { useT } from '../i18n';
 import Receipt from '../components/Receipt';
 import PurchaseForm from '../components/PurchaseForm';
 
-type Go = (page: 'billing' | 'bills' | 'udhaar' | 'items' | 'purchases', filter?: 'expiring') => void;
+type Go = (page: 'billing' | 'bills' | 'udhaar' | 'items' | 'purchases' | 'suppliers', filter?: 'expiring') => void;
 
 /** Home screen: today's money at a glance, then what needs attention (udhaar, low stock, expiry) */
 export default function Dashboard({ go }: { go: Go }) {
@@ -30,6 +30,8 @@ export default function Dashboard({ go }: { go: Go }) {
   }, [load]);
 
   if (!d) return <div className="page">{error ? <div className="error">{error}</div> : <div className="empty">…</div>}</div>;
+  // cash paid to suppliers today (already taken out of the drawer figure)
+  const cashOut = d.today.byMode.cash + d.today.receivedByMode.cash - d.today.cashInHandPaise;
 
   const max = Math.max(...d.last7.map((x) => x.salesPaise), 1);
   const day = (iso: string) => iso === todayIso() ? t('dash.today') : new Date(`${iso}T00:00`).toLocaleDateString('en-IN', { weekday: 'short' });
@@ -57,7 +59,8 @@ export default function Dashboard({ go }: { go: Go }) {
         <div className="kpi">
           <span><Banknote size={15} />{t('dash.cashInHand')}</span>
           <b>{formatINR(d.today.cashInHandPaise)}</b>
-          <small>{d.today.receivedByMode.cash ? `${t('dash.incl')} ${formatINR(d.today.receivedByMode.cash)} ${t('dash.udhaarBack')}` : t('dash.cashSales')}</small>
+          <small>{d.today.receivedByMode.cash ? `${t('dash.incl')} ${formatINR(d.today.receivedByMode.cash)} ${t('dash.udhaarBack')}` : t('dash.cashSales')}
+            {cashOut > 0 && <> · {t('dash.cashToSup')} {formatINR(cashOut)}</>}</small>
         </div>
         <div className="kpi">
           <span><Smartphone size={15} />UPI</span>
@@ -100,6 +103,10 @@ export default function Dashboard({ go }: { go: Go }) {
             ))}
             {d.udhaar.top.length === 0 && <li className="muted">{t('udhar.noneDue')}</li>}
           </ul>
+          <button className="dash-payable" onClick={() => go('suppliers')}>
+            <span>{t('dash.payable')}{d.payable.dueCount > 0 && <small className="muted"> · {d.payable.dueCount} {t('sup.suppliers')}</small>}</span>
+            <b>{formatINR(d.payable.totalDuePaise)}</b><ArrowRight size={14} />
+          </button>
         </section>
 
         <section className="card dash-card">

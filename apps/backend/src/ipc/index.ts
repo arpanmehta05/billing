@@ -8,6 +8,7 @@ import { createPurchaseService } from '../services/purchase.service.ts';
 import { createReportService } from '../services/report.service.ts';
 import { createSettingsService } from '../services/settings.service.ts';
 import { createStockService } from '../services/stock.service.ts';
+import { createSupplierService } from '../services/supplier.service.ts';
 import { registerPrintIpc } from './print.ts';
 
 export function registerIpc(db: Db): void {
@@ -18,6 +19,7 @@ export function registerIpc(db: Db): void {
   const purchase = createPurchaseService(db, settings, stock);
   const report = createReportService(db);
   const customer = createCustomerService(db);
+  const supplier = createSupplierService(db);
   const dashboard = createDashboardService(db, settings, stock);
   registerPrintIpc();
 
@@ -45,6 +47,14 @@ export function registerIpc(db: Db): void {
   ipcMain.handle('customer:ledger', (_e, id: number) => customer.ledger(id));
   ipcMain.handle('customer:pay', (_e, input) => customer.addPayment(input));
   ipcMain.handle('customer:cancelPayment', (_e, id: number) => customer.cancelPayment(id));
+
+  ipcMain.handle('supplier:list', (_e, q) => supplier.list(q));
+  ipcMain.handle('supplier:get', (_e, id: number) => supplier.get(id));
+  ipcMain.handle('supplier:create', (_e, input) => supplier.create(input));
+  ipcMain.handle('supplier:update', (_e, { id, input }) => supplier.update(id, input));
+  ipcMain.handle('supplier:ledger', (_e, id: number) => supplier.ledger(id));
+  ipcMain.handle('supplier:pay', (_e, input) => supplier.addPayment(input));
+  ipcMain.handle('supplier:cancelPayment', (_e, id: number) => supplier.cancelPayment(id));
 
   ipcMain.handle('stock:purchase', (_e, input) => purchase.create(input));
   ipcMain.handle('stock:purchaseGet', (_e, id: number) => purchase.get(id));

@@ -527,3 +527,18 @@ tr.struck td .badge, tr.struck td .btn { text-decoration: none; }
 .sec-body.upd { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sec-body.upd > div { display: grid; gap: 3px; }
 .sec-body.upd small { font-size: 12.5px; }
+
+/* suppliers */
+.sup-field { position: relative; }
+.sup-hits { position: absolute; top: 64px; left: 0; min-width: 340px; z-index: 20; }
+.pur-bottom { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.pur-pay { display: grid; gap: 8px; align-content: start; }
+.pur-pay > label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pur-part { max-width: 200px; }
+.chip.small { padding: 3px 10px; font-size: 12px; }
+.dash-payable { margin-top: auto; display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border);
+  background: none; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+.dash-payable span { flex: 1; font-weight: 600; }
+.dash-payable b { color: var(--warn); }
+.dash-payable:hover b { text-decoration: underline; }
+.badge.udhaar + .badge, td > .badge.udhaar { margin-left: 8px; }

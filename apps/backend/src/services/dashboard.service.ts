@@ -6,6 +6,7 @@ import { createProductService } from './product.service.ts';
 import { createReportService } from './report.service.ts';
 import type { SettingsService } from './settings.service.ts';
 import type { StockService } from './stock.service.ts';
+import { createSupplierService } from './supplier.service.ts';
 
 const split = (rows: { mode: string; amt: number }[]): ModeSplit => {
   const out: ModeSplit = { cash: 0, upi: 0, credit: 0, card: 0, bank: 0, cheque: 0 };
@@ -17,6 +18,7 @@ const split = (rows: { mode: string; amt: number }[]): ModeSplit => {
 export function createDashboardService(db: Db, settings: SettingsService, stock: StockService) {
   const billing = createBillingService(db, settings, stock);
   const customers = createCustomerService(db);
+  const suppliers = createSupplierService(db);
   const products = createProductService(db);
   const report = createReportService(db);
 
@@ -33,6 +35,9 @@ export function createDashboardService(db: Db, settings: SettingsService, stock:
       const today = sales(`bill_date = date('now', 'localtime')`);
       const receivedByMode = split(received);
       const receivedPaise = received.reduce((s, r) => s + r.amt, 0);
+      const paidOut = split(db.prepare(`SELECT mode, SUM(amount_paise) amt FROM supplier_payments
+        WHERE status = 'active' AND paid_on = date('now', 'localtime') GROUP BY mode`).all() as { mode: string; amt: number }[]);
+      const payable = suppliers.list({ dueOnly: true, limit: 1 });
 
       const due = customers.list({ dueOnly: true, sort: 'balance', limit: 5 });
       const low = products.list({ lowStock: true, limit: 50 }); // all of them pre-fill the order; the screen shows the first few
@@ -44,8 +49,9 @@ export function createDashboardService(db: Db, settings: SettingsService, stock:
           ...today,
           receivedPaise,
           receivedByMode,
-          // money that should be in the drawer today: cash sales + udhaar paid back in cash
-          cashInHandPaise: today.byMode.cash + receivedByMode.cash,
+          paidOutPaise: paidOut.cash + paidOut.upi + paidOut.bank + paidOut.cheque,
+          // money that should be in the drawer today: cash sales + udhaar paid back in cash - suppliers paid in cash
+          cashInHandPaise: today.byMode.cash + receivedByMode.cash - paidOut.cash,
         },
         month: sales(`bill_date >= date('now', 'localtime', 'start of month')`),
         last7: Array.from({ length: 7 }, (_, i) => {
@@ -54,6 +60,7 @@ export function createDashboardService(db: Db, settings: SettingsService, stock:
           return { date: d, salesPaise: r?.amt ?? 0, bills: r?.n ?? 0 };
         }),
         udhaar: { totalDuePaise: due.totalDuePaise, dueCount: due.dueCount, top: due.rows },
+        payable: { totalDuePaise: payable.totalDuePaise, dueCount: payable.dueCount },
         lowStock: { count: low.total, rows: low.rows },
         expiringCount: products.list({ expiring: true, limit: 1 }).total,
         stockValuePaise: report.stockValuation().totalCostValuePaise,

@@ -292,6 +292,12 @@ export interface PurchaseInput {
   invoiceDate?: string | null;
   notes?: string | null;
   items: PurchaseItemInput[];
+  /** supplier picked from the suggestions; otherwise found by name, or added */
+  supplierId?: number | null;
+  /** paid with this purchase; the rest goes to the supplier's khata. Leave out = paid in full */
+  paidPaise?: number;
+  /** how the paid part was paid (default cash) */
+  payMode?: ReceiptMode;
 }
 
 export interface PurchaseItem {
@@ -322,6 +328,11 @@ export interface PurchaseSummary {
   sgstPaise: number;
   igstPaise: number;
   totalPaise: number;
+  supplierId: number | null;
+  /** counts in the supplier khata (purchases entered before the khata existed don't) */
+  onKhata: boolean;
+  /** paid along with the purchase (active payments only) */
+  paidNowPaise: number;
 }
 
 export interface Purchase extends PurchaseSummary {
@@ -446,7 +457,7 @@ export interface PaymentInput {
 
 /** one line of a customer's khata, oldest first */
 export interface LedgerEntry {
-  kind: 'opening' | 'bill' | 'payment';
+  kind: 'opening' | 'bill' | 'payment' | 'purchase';
   /** bill id or payment id (0 for opening) */
   id: number;
   date: string;
@@ -459,6 +470,60 @@ export interface LedgerEntry {
   /** balance after this line; cancelled lines don't change it */
   balancePaise: number;
   cancelled: boolean;
+}
+
+// ---- suppliers (what the shop owes) ----
+export interface Supplier {
+  id: number;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  gstin: string | null;
+  openingBalancePaise: number;
+  notes: string | null;
+  /** still to pay: opening + khata purchases - payments (negative = advance given) */
+  balancePaise: number;
+  lastPaymentOn: string | null;
+  lastPurchaseOn: string | null;
+}
+
+export interface SupplierInput {
+  name: string;
+  phone?: string | null;
+  address?: string | null;
+  gstin?: string | null;
+  openingBalancePaise?: number;
+  notes?: string | null;
+}
+
+export interface SupplierListQuery {
+  search?: string;
+  /** only suppliers the shop still has to pay */
+  dueOnly?: boolean;
+  sort?: 'balance' | 'name';
+  limit?: number;
+}
+
+export interface SupplierListResult {
+  rows: Supplier[];
+  /** total the shop has to pay (positive balances only) */
+  totalDuePaise: number;
+  dueCount: number;
+}
+
+export interface SupplierPaymentInput {
+  supplierId: number;
+  amountPaise: number;
+  mode: ReceiptMode;
+  /** YYYY-MM-DD, defaults to today */
+  paidOn?: string | null;
+  note?: string | null;
+}
+
+export interface SupplierLedger {
+  supplier: Supplier;
+  /** kind 'purchase' adds (debit = owed more), 'payment' reduces */
+  entries: LedgerEntry[];
 }
 
 export interface CustomerLedger {
@@ -481,13 +546,17 @@ export interface Dashboard {
     /** udhaar paid back today */
     receivedPaise: number;
     receivedByMode: ModeSplit;
-    /** cash sales + udhaar paid back in cash */
+    /** paid to suppliers today */
+    paidOutPaise: number;
+    /** cash sales + udhaar paid back in cash - suppliers paid in cash */
     cashInHandPaise: number;
   };
   month: SalesTotals;
   /** oldest first, today last; days without sales are 0 */
   last7: { date: string; salesPaise: number; bills: number }[];
   udhaar: { totalDuePaise: number; dueCount: number; top: Customer[] };
+  /** what the shop owes its suppliers */
+  payable: { totalDuePaise: number; dueCount: number };
   lowStock: { count: number; rows: Product[] };
   expiringCount: number;
   /** stock at purchase cost */
