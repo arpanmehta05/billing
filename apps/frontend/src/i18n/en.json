@@ -23,11 +23,9 @@
   "f.barcode": "Barcode",
   "f.hsn": "HSN code",
   "f.unit": "Unit",
-  "f.salePrice": "Sale price (₹)",
   "f.purchasePrice": "Purchase price (₹)",
   "f.gst": "GST rate",
   "f.minStock": "Low stock alert at",
-  "f.openingStock": "Opening stock",
   "f.currentStock": "Current stock",
   "f.stockNote": "Counted the shop? Type the correct number here.",
   "edit": "Edit",
@@ -513,5 +511,6 @@
   "dash.gotStock": "Stock came in",
   "dash.gotStockHint": "Goods from a supplier",
   "items.download": "Download item list",
-  "imp.updated": "Stock updated for items already in the app"
+  "imp.updated": "Stock updated for items already in the app",
+  "f.more": "More details (size, category, HSN…)"
 }
