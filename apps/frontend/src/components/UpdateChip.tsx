@@ -4,16 +4,18 @@ import { Download, RefreshCw } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 
-/** app version + update state, refreshed every minute (cheap: reads a value in the main process) */
+/** app version + update state, refreshed every second while an update is checked or downloaded, else every 10 seconds
+ *  (cheap: reads a value in the main process) */
 export function useAppInfo(): [AppInfo | null, (i: AppInfo) => void] {
   const [info, setInfo] = useState<AppInfo | null>(null);
+  const busy = info?.update === 'checking' || info?.update === 'downloading';
   useEffect(() => {
     if (!window.api) return;
     const load = () => api<AppInfo>('app:info').then(setInfo).catch(() => {});
     load();
-    const h = setInterval(load, 60_000);
+    const h = setInterval(load, busy ? 1000 : 10_000);
     return () => clearInterval(h);
-  }, []);
+  }, [busy]);
   return [info, setInfo];
 }
 
