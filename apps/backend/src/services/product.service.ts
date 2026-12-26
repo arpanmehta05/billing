@@ -1,6 +1,8 @@
 import { CATEGORIES, EXPIRY_SOON_DAYS, GST_RATES, isIsoDate, UNITS, cleanAliases, expandWord, itemLabel, likeEscape, normalizeSearch, searchWords } from '@bill/shared';
 import type { Product, ProductImportResult, TaxCheck, ProductInput, ProductListQuery, ProductListResult } from '@bill/shared';
 import type { Db } from '../db/connection.ts';
+import { rupees, toCsv } from './csv.ts';
+import { createStockService } from './stock.service.ts';
 
 /** times sold = active bill lines for this item; ranks search results (best sellers first) */
 const SOLD = `(SELECT COUNT(*) FROM bill_items bi JOIN bills b ON b.id = bi.bill_id
@@ -59,15 +61,19 @@ function rethrow(e: unknown): never {
 const MISSING_TAX = `hsn IS NULL OR trim(hsn) = '' OR gst_rate = 0`;
 
 export function createProductService(db: Db) {
+  const stock = createStockService(db);
   /**
    * Same name + size already used by another active item (case, quotes and extra spaces ignored).
    * "CPVC Elbow" + 3/4" and "CPVC Elbow 3/4"" (size typed into the name) count as the same item.
    */
-  const assertUniqueName = (label: string, exceptId = 0) => {
+  const findSame = (label: string, exceptId = 0) => {
     const key = normalizeSearch(label);
     const rows = db.prepare(`SELECT id, ${LABEL_SQL} AS label FROM products WHERE is_active = 1 AND id != ? AND lower(name) LIKE ? ESCAPE '\\'`)
       .all(exceptId, `%${likeEscape(key.split(' ')[0] ?? '')}%`) as { id: number; label: string }[];
-    const dup = rows.find((r) => normalizeSearch(r.label) === key);
+    return rows.find((r) => normalizeSearch(r.label) === key);
+  };
+  const assertUniqueName = (label: string, exceptId = 0) => {
+    const dup = findSame(label, exceptId);
     if (dup) throw new Error(`"${dup.label}" already exists. Edit that item instead of adding it again.`);
   };
 
@@ -148,19 +154,23 @@ export function createProductService(db: Db) {
       }
     },
 
-    /** Stock is NOT editable here - use stock service so every change is logged. */
     update(id: number, input: ProductInput): Product {
       const p = clean(input);
       assertUniqueName(itemLabel(p), id);
+      const counted = input.countedStock;
+      if (counted !== undefined && !isQty(counted)) throw new Error('Invalid stock');
       try {
-        const r = db
-          .prepare(
-            `UPDATE products SET name=?, barcode=?, hsn=?, unit=?, sale_price_paise=?, purchase_price_paise=?,
-               min_stock_alert=?, gst_rate=?, aliases=?, size=?, category=?, expiry_date=? WHERE id=? AND is_active=1`,
-          )
-          .run(p.name, p.barcode, p.hsn, p.unit, p.salePricePaise, p.purchasePricePaise, p.minStockAlert, p.gstRate,
-            p.aliases, p.size, p.category, p.expiryDate, id);
-        if (!r.changes) throw new Error('Product not found');
+        db.transaction(() => {
+          const r = db
+            .prepare(
+              `UPDATE products SET name=?, barcode=?, hsn=?, unit=?, sale_price_paise=?, purchase_price_paise=?,
+                 min_stock_alert=?, gst_rate=?, aliases=?, size=?, category=?, expiry_date=? WHERE id=? AND is_active=1`,
+            )
+            .run(p.name, p.barcode, p.hsn, p.unit, p.salePricePaise, p.purchasePricePaise, p.minStockAlert, p.gstRate,
+              p.aliases, p.size, p.category, p.expiryDate, id);
+          if (!r.changes) throw new Error('Product not found');
+          if (counted !== undefined) stock.setCount(id, counted);
+        })();
       } catch (e) {
         rethrow(e);
       }
@@ -169,15 +179,34 @@ export function createProductService(db: Db) {
 
     /**
      * CSV import: adds every good row in one go; a bad or duplicate row is skipped with the reason,
-     * the rest still go in. rowNo = line in the file, so the shop can find and fix it.
+     * the rest still go in. An item that is already there gets the stock from the file (and the purchase price, if it
+     * had none); its other details are left alone. With no stock in the row it is skipped. rowNo = line in the file, so the shop can find and fix it.
+     * itemNo comes from our own exported list: Excel turns a size like 3/4 into a date, the number still finds the item.
+     * The name must match too, in case the list is from another shop's laptop.
      */
-    importMany(rows: { rowNo: number; input: ProductInput }[]): ProductImportResult {
+    importMany(rows: { rowNo: number; itemNo?: number; input: ProductInput }[]): ProductImportResult {
       if (!Array.isArray(rows) || rows.length > 5000) throw new Error('Import 1 to 5000 rows at a time');
-      const out: ProductImportResult = { added: 0, skipped: [] };
+      const out: ProductImportResult = { added: 0, updated: 0, skipped: [] };
+      const done = new Set<number>(); // the same item twice in one file: the second one is reported
       db.transaction(() => {
-        for (const { rowNo, input } of rows) {
+        for (const { rowNo, itemNo, input } of rows) {
           try {
-            this.create(input);
+            const p = clean(input);
+            const byNo = itemNo
+              ? db.prepare('SELECT id, name FROM products WHERE id = ? AND is_active = 1').get(itemNo) as { id: number; name: string } | undefined
+              : undefined;
+            const same = byNo && normalizeSearch(byNo.name) === normalizeSearch(p.name) ? byNo : findSame(itemLabel(p));
+            if (same) {
+              if (done.has(same.id)) throw new Error('This item already exists earlier in the file');
+              if (input.openingStock === undefined) throw new Error('Item already exists and stock is blank in the file, nothing changed');
+              stock.setCount(same.id, p.opening);
+              if (p.purchasePricePaise > 0)
+                db.prepare('UPDATE products SET purchase_price_paise = ? WHERE id = ? AND purchase_price_paise = 0').run(p.purchasePricePaise, same.id);
+              done.add(same.id);
+              out.updated++;
+              continue;
+            }
+            done.add(this.create(input).id);
             out.added++;
           } catch (e) {
             out.skipped.push({ row: rowNo, name: itemLabel({ name: String(input?.name ?? ''), size: input?.size }), reason: (e as Error).message });
@@ -185,6 +214,18 @@ export function createProductService(db: Db) {
         }
       })();
       return out;
+    },
+
+    /** All items in the import format. Stock is blank where it was never entered: fill it in and import the same file. */
+    exportCsv(): string {
+      const rows = db.prepare(`SELECT id, name, size, category, unit, sale_price_paise AS sale, purchase_price_paise AS cost, gst_rate AS gst, hsn,
+          CASE WHEN EXISTS (SELECT 1 FROM stock_logs l WHERE l.product_id = products.id AND l.reason NOT IN ('Sale', 'Cancel'))
+            THEN current_stock END AS stock, min_stock_alert AS min, aliases, expiry_date AS expiry
+        FROM products WHERE is_active = 1 ORDER BY lower(name), lower(coalesce(size, ''))`).all() as Record<string, string | number | null>[];
+      return toCsv(
+        ['Name', 'Size', 'Category', 'Unit', 'Sale price', 'Purchase price', 'GST %', 'HSN', 'Opening stock', 'Low stock alert', 'Other names', 'Expiry', 'Item no'],
+        rows.map((r) => [r.name, r.size, r.category, r.unit, rupees(r.sale as number), rupees(r.cost as number), r.gst, r.hsn, r.stock, r.min, r.aliases, r.expiry, r.id]),
+      );
     },
 
     /** Soft delete: bills keep pointing at the row. */

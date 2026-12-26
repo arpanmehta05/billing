@@ -29,7 +29,7 @@
   "f.minStock": "कम स्टॉक अलर्ट",
   "f.openingStock": "शुरुआती स्टॉक",
   "f.currentStock": "मौजूदा स्टॉक",
-  "f.stockNote": "स्टॉक बदलने के लिए खरीद एंट्री करें, ताकि हर बदलाव दर्ज रहे।",
+  "f.stockNote": "दुकान में गिनती की? सही संख्या यहाँ लिखें।",
   "edit": "बदलें",
   "delete": "हटाएँ",
   "save": "सेव करें",
@@ -239,9 +239,9 @@
   "unit.coil": "कॉइल",
   "unit.set": "सेट",
   "unit.pair": "जोड़ी",
-  "imp.button": "CSV इम्पोर्ट",
+  "imp.button": "लिस्ट इम्पोर्ट करें",
   "imp.title": "CSV फ़ाइल से आइटम इम्पोर्ट करें",
-  "imp.help": "कॉलम: Name, Size, Category, Unit, Sale price, Purchase price, GST %, HSN, Opening stock, Low stock alert, Other names, Expiry. सिर्फ़ Name और Sale price ज़रूरी हैं। Excel से: File > Save As > CSV UTF-8.",
+  "imp.help": "कॉलम: Name, Size, Category, Unit, Sale price, Purchase price, GST %, HSN, Opening stock, Low stock alert, Other names, Expiry. सिर्फ़ Name और Sale price ज़रूरी हैं। Excel से: File > Save As > CSV UTF-8. जो आइटम पहले से हैं, उनका स्टॉक फ़ाइल से भर जाएगा।",
   "imp.choose": "CSV फ़ाइल चुनें",
   "imp.sample": "नमूना डाउनलोड करें",
   "imp.excel": "यह Excel फ़ाइल है। Excel में File > Save As > CSV UTF-8 करें, फिर वह फ़ाइल चुनें।",
@@ -495,7 +495,6 @@
   "bill.step1": "ऊपर सामान का नाम लिखें और Enter दबाएँ। नया सामान हो तो बस उसका भाव लिख दें।",
   "bill.step2": "मात्रा भरें। और सामान भी ऐसे ही जोड़ें।",
   "bill.step3": "बिल सेव करें दबाएँ, फिर प्रिंट करें।",
-  "bill.giveDiscount": "छूट दें",
   "bill.less": "एक कम",
   "bill.more": "एक ज़्यादा",
   "quick.row": "\"{n}\" नया सामान जोड़ें",
@@ -512,5 +511,7 @@
   "dash.gotMoney": "पैसा मिला",
   "dash.gotMoneyHint": "ग्राहक उधार चुका रहा है",
   "dash.gotStock": "माल आया",
-  "dash.gotStockHint": "सप्लायर से सामान आया"
+  "dash.gotStockHint": "सप्लायर से सामान आया",
+  "items.download": "सामान की लिस्ट डाउनलोड करें",
+  "imp.updated": "पहले से मौजूद आइटम का स्टॉक अपडेट हुआ"
 }

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CATEGORIES, formatINR } from '@bill/shared';
 import type { Category, Product, ProductListResult } from '@bill/shared';
 import { api } from '../api/client';
-import { Pencil, Plus, Trash2, TriangleAlert, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning } from 'lucide-react';
+import { Pencil, Plus, Trash2, TriangleAlert, Download, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning } from 'lucide-react';
 import { useT } from '../i18n';
 import ItemForm from '../components/ItemForm';
 import ImportItems from '../components/ImportItems';
 import ExpiryTag from '../components/ExpiryTag';
+import Picker from '../components/Picker';
 
 const LIMIT = 25;
 
@@ -42,6 +43,12 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
     load();
   };
 
+  const download = () => api<string>('product:exportCsv').then((csv) => {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    Object.assign(document.createElement('a'), { href: url, download: `items_${new Date().toLocaleDateString('sv-SE')}.csv` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }).catch((e: Error) => setError(e.message));
+
   const pages = Math.max(1, Math.ceil(data.total / LIMIT));
 
   return (
@@ -57,12 +64,9 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
         <button className="btn primary" onClick={() => setEditing('new')}><Plus size={18} strokeWidth={2.5} />{t('items.add')}</button>
         <input className="input" placeholder={t('items.search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-        <select className="select cat-filter" value={category} aria-label={t('f.category')}
-          onChange={(e) => { setCategory(e.target.value as Category | 'none' | ''); setPage(1); }}>
-          <option value="">{t('cat.all')}</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{t(`cat.${c}` as const)}</option>)}
-          <option value="none">{t('cat.none')}</option>
-        </select>
+        <Picker<Category | 'none' | ''> className="cat-filter" label={t('f.category')} value={category} columns={2}
+          onChange={(c) => { setCategory(c); setPage(1); }}
+          options={[{ value: '', label: t('cat.all') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) })), { value: 'none', label: t('cat.none') }]} />
         <button className={`chip${lowOnly ? ' on' : ''}`} onClick={() => { setLowOnly(!lowOnly); setPage(1); }}>
           <TriangleAlert size={14} />{t('items.lowOnly')}
         </button>
@@ -73,6 +77,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
           <FileWarning size={14} />{t('gst.filter')}
         </button>
         <button className="btn link" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
+        <button className="btn link" onClick={download}><Download size={16} />{t('items.download')}</button>
       </div>
 
       {error && <div className="error">{error}</div>}

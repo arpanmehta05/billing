@@ -30,6 +30,7 @@ export function registerIpc(db: Db): void {
   ipcMain.handle('product:create', (_e, input) => product.create(input));
   ipcMain.handle('product:update', (_e, { id, input }) => product.update(id, input));
   ipcMain.handle('product:import', (_e, rows) => product.importMany(rows));
+  ipcMain.handle('product:exportCsv', () => product.exportCsv());
   ipcMain.handle('product:delete', (_e, id: number) => product.softDelete(id));
 
   ipcMain.handle('settings:get', () => settings.get());

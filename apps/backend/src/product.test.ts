@@ -141,3 +141,54 @@ test('import: good rows go in, bad and duplicate rows are skipped with their lin
   assert.match(r.skipped[0].reason, /already exists/);
   assert.equal(products.list({ search: 'tee' }).rows[0].currentStock, 40);
 });
+
+test('stock list round trip: export leaves unknown stock blank; importing it filled in sets stock, nothing else', () => {
+  const { products, billing, mk } = setup();
+  const a = mk('Steel Sink', { openingStock: 0, purchasePricePaise: 0, hsn: '7324' });
+  const b = mk('Bib Tap', { size: '1/2"', openingStock: 8 });
+  billing.createBill({ items: [{ productId: a.id, qty: 3 }], paymentMode: 'cash' });
+  const lines = products.exportCsv().trim().split('\r\n');
+  assert.equal(lines[1], 'Bib Tap,"1/2""",,pcs,50.00,40.00,18,,8,5,,,' + b.id);
+  assert.equal(lines[2], 'Steel Sink,,,pcs,50.00,0.00,18,7324,,5,,,' + a.id);
+
+  const base = { unit: 'pcs' as const, salePricePaise: 9999, purchasePricePaise: 3000, minStockAlert: 1, gstRate: 0 as const };
+  const r = products.importMany([
+    { rowNo: 2, input: { ...base, name: 'steel sink', openingStock: 12 } },
+    { rowNo: 3, input: { ...base, name: 'Bib Tap', size: '1/2"' } }, // stock left blank
+    { rowNo: 4, input: { ...base, name: 'Steel Sink', openingStock: 99 } }, // same item again in the file
+    { rowNo: 5, input: { ...base, name: 'New One', openingStock: 4 } },
+  ]);
+  assert.deepEqual([r.added, r.updated, r.skipped.map((s) => s.row)], [1, 1, [3, 4]]);
+  const get = (n: string) => products.list({ search: n }).rows[0];
+  const sink = get('sink');
+  assert.deepEqual([sink.currentStock, sink.purchasePricePaise, sink.salePricePaise, sink.gstRate, sink.hsn], [12, 3000, 5000, 18, '7324']);
+  assert.deepEqual([get('bib').currentStock, get('bib').purchasePricePaise], [8, 4000]);
+  billing.createBill({ items: [{ productId: a.id, qty: 5 }], paymentMode: 'cash' });
+  assert.equal(get('sink').currentStock, 7); // counted now, so sales come off
+  assert.equal(b.id, get('bib').id);
+});
+
+test('import by item number: a size Excel turned into a date still finds the item; a number from another shop does not', () => {
+  const { products, mk } = setup();
+  const a = mk('Kohni', { size: '3/4', openingStock: 0 });
+  const other = mk('Basin', { openingStock: 2 });
+  const base = { unit: 'pcs' as const, salePricePaise: 5000, purchasePricePaise: 0, minStockAlert: 5, gstRate: 18 as const };
+  const r = products.importMany([
+    { rowNo: 2, itemNo: a.id, input: { ...base, name: 'Kohni', size: '03-Apr', openingStock: 30 } },
+    { rowNo: 3, itemNo: other.id, input: { ...base, name: 'Tap', openingStock: 9 } },
+  ]);
+  assert.deepEqual([r.added, r.updated, r.skipped.length], [1, 1, 0]);
+  const k = products.list({ search: 'kohni' }).rows;
+  assert.deepEqual([k.length, k[0].size, k[0].currentStock], [1, '3/4', 30]);
+  assert.equal(products.list({ search: 'basin' }).rows[0].currentStock, 2);
+});
+
+test('edit item: typing the counted stock sets it; saving without it leaves stock alone', () => {
+  const { products, mk } = setup();
+  const a = mk('Basin', { openingStock: 0 });
+  const input = { name: 'Basin', unit: 'pcs' as const, salePricePaise: 5000, purchasePricePaise: 4000, minStockAlert: 5, gstRate: 18 as const };
+  assert.equal(products.update(a.id, { ...input, countedStock: 7.5 }).currentStock, 7.5);
+  assert.equal(products.update(a.id, input).currentStock, 7.5);
+  assert.throws(() => products.update(a.id, { ...input, name: 'Changed', countedStock: -1 }), /Invalid stock/);
+  assert.equal(products.list({ search: 'basin' }).rows[0].name, 'Basin');
+});
