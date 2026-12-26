@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
-import { expiryState, formatINR, itemLabel } from '@bill/shared';
+import { expiryState, formatINR, itemLabel, sameName } from '@bill/shared';
 import type { Product, ProductListResult } from '@bill/shared';
-import { Search, TrendingUp } from 'lucide-react';
+import { Plus, Search, TrendingUp } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import ExpiryTag from './ExpiryTag';
 
 interface Props {
   onPick: (p: Product) => void;
+  /** offers "add as a new item" when what was typed isn't in the list (billing) */
+  onCreate?: (typed: string) => void;
   placeholder: string;
   inputRef?: Ref<HTMLInputElement>;
   /** big billing-style box with a search icon */
@@ -26,7 +28,7 @@ const LIMIT = 8;
  * Type any words in any order (local words like "kohni" work), Arrow Up/Down to move, Enter to add, Esc to close.
  * An exact barcode still adds straight away for shops that do have barcodes.
  */
-export default function ItemSearch({ onPick, placeholder, inputRef, big, popular, price = 'sale', autoFocus }: Props) {
+export default function ItemSearch({ onPick, onCreate, placeholder, inputRef, big, popular, price = 'sale', autoFocus }: Props) {
   const { t } = useT();
   const listId = useId();
   const [q, setQ] = useState('');
@@ -54,10 +56,12 @@ export default function ItemSearch({ onPick, placeholder, inputRef, big, popular
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, open, popular]);
 
-  const pick = (p: Product) => {
-    setQ(''); setHits([]); setHitsFor(null); setOpen(false);
-    onPick(p);
-  };
+  const clear = () => { setQ(''); setHits([]); setHitsFor(null); setOpen(false); };
+  const pick = (p: Product) => { clear(); onPick(p); };
+  const create = (typed: string) => { clear(); onCreate?.(typed.replace(/\s+/g, ' ').trim()); };
+  // last row of the list, unless exactly this item is already there
+  const canCreate = !!onCreate && !!q.trim() && hitsFor === q && !hits.some((p) => sameName(itemLabel(p), q));
+  const rowCount = hits.length + (canCreate ? 1 : 0);
 
   const onEnter = async () => {
     const query = q;
@@ -67,14 +71,15 @@ export default function ItemSearch({ onPick, placeholder, inputRef, big, popular
     const rows = hitsFor === query ? hits : await fetchHits(query);
     const p = rows?.[hitsFor === query ? active : 0];
     if (p) pick(p);
+    else if (rows && onCreate) create(query); // not in Items yet, or the "new item" row is chosen
   };
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) { setOpen(true); return; }
-      if (!hits.length) return;
-      setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length);
+      if (!rowCount) return;
+      setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : -1) + rowCount) % rowCount);
     } else if (e.key === 'Enter') {
       if (e.ctrlKey || e.metaKey) return; // Ctrl+Enter = save bill, handled by the page
       e.preventDefault();
@@ -85,13 +90,13 @@ export default function ItemSearch({ onPick, placeholder, inputRef, big, popular
     }
   };
 
-  const showList = open && hits.length > 0;
-  const notFound = open && !!q.trim() && hitsFor === q && hits.length === 0;
+  const showList = open && rowCount > 0;
+  const notFound = open && !!q.trim() && hitsFor === q && rowCount === 0;
   const lowStock = (p: Product) => p.currentStock <= p.minStockAlert;
 
   return (
     <div className="scan">
-      {big && <Search className="scan-icon" size={18} />}
+      {big && <Search className="scan-icon" size={20} />}
       <input
         ref={inputRef} className={`input${big ? ' scan-input' : ''}`} value={q} placeholder={placeholder} autoFocus={autoFocus}
         role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
@@ -120,6 +125,17 @@ export default function ItemSearch({ onPick, placeholder, inputRef, big, popular
               </span>
             </button>
           ))}
+          {canCreate && (
+            <button id={`${listId}-${hits.length}`} type="button" role="option" aria-selected={active === hits.length}
+              className={`hit hit-new${active === hits.length ? ' active' : ''}`}
+              onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(hits.length)} onClick={() => create(q)}>
+              <Plus size={20} />
+              <span className="hit-main">
+                <span className="hit-name">{t('quick.row').replace('{n}', () => q.trim())}</span>
+                <span className="hit-alias">{t('quick.rowHint')}</span>
+              </span>
+            </button>
+          )}
           {notFound && <div className="hits-empty">{t('bill.notFound')}: "{q.trim()}"</div>}
           {showList && <div className="hits-foot">{t('search.keys')}</div>}
         </div>

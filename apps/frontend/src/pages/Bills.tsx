@@ -71,7 +71,7 @@ export default function Bills() {
             ))}
           </tbody>
         </table>
-        {data.rows.length === 0 && !error && <div className="empty">—</div>}
+        {data.rows.length === 0 && !error && <div className="empty">{t('dash.noBills')}</div>}
       </div>
       {open && shop && (
         <Receipt bill={open} shop={shop} onClose={() => setOpen(null)}>

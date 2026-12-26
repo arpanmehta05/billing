@@ -34,9 +34,9 @@ export default function Purchases() {
     <div className="page">
       <div className="page-head">
         <div><h1>{t('pur.title')}</h1><p>{t('pur.subtitle')}</p></div>
-        <button className="btn primary" disabled={!shop} onClick={() => setAdding(true)}><Plus size={16} strokeWidth={2.5} />{t('pur.new')}</button>
       </div>
       <div className="toolbar">
+        <button className="btn primary" disabled={!shop} onClick={() => setAdding(true)}><Plus size={18} strokeWidth={2.5} />{t('pur.new')}</button>
         <label className="muted">{t('bills.from')}</label>
         <input className="input date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         <label className="muted">{t('bills.to')}</label>

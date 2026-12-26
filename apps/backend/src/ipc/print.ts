@@ -20,7 +20,7 @@ interface PrintRequest {
  */
 export function registerPrintIpc(): void {
   ipcMain.handle('print:bill', async (e, req: PrintRequest) => {
-    // Electron paints the window background colour into the page margins. The app window is dark,
+    // Electron paints the window background colour into the page margins. The app window is tinted,
     // so switch it to white while printing, or every page gets a dark border on paper.
     const win = BrowserWindow.fromWebContents(e.sender);
     const bg = win?.getBackgroundColor();

@@ -48,11 +48,11 @@ export default function Udhaar() {
             <span>{t('udhar.totalDue')} · {data.dueCount} {t('udhar.people')}</span>
             <b>{formatINR(data.totalDuePaise)}</b>
           </div>
-          <button className="btn" onClick={() => setAdding(true)}><UserPlus size={16} />{t('cust.add')}</button>
         </div>
       </div>
 
       <div className="toolbar">
+        <button className="btn primary" onClick={() => setAdding(true)}><UserPlus size={18} />{t('cust.add')}</button>
         <input className="input" placeholder={t('udhar.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="seg">
           {(['balance', 'oldest', 'name'] as const).map((s) => (
