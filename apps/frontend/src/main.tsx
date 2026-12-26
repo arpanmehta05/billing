@@ -12,6 +12,7 @@ import '@fontsource-variable/inter';
 import './styles/app.css';
 
 applyTheme(savedTheme()); // before the first paint
+window.api?.invoke('app:practice', false).catch(() => {}); // a window reloaded in the middle of practice opens the real shop
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

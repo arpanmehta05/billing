@@ -23,6 +23,12 @@ export function createSettingsService(db: Db) {
   };
   return {
     get,
+    /** just installed: no shop name typed and nothing entered. A restored or older shop is never asked again. */
+    isFresh(): boolean {
+      return !!db.prepare(`SELECT 1 FROM shop_settings WHERE id = 1 AND shop_name = 'My Shop'
+        AND NOT EXISTS (SELECT 1 FROM products) AND NOT EXISTS (SELECT 1 FROM bills)
+        AND NOT EXISTS (SELECT 1 FROM customers) AND NOT EXISTS (SELECT 1 FROM suppliers)`).get();
+    },
     update(s: ShopSettings): ShopSettings {
       if (!s.shopName?.trim()) throw new Error('Shop name is required');
       if (!(SCHEMES as readonly string[]).includes(s.scheme)) throw new Error('Invalid scheme');

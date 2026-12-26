@@ -258,3 +258,14 @@ test('migration: never-counted items below zero go to 0; counted ones keep their
   assert.equal(stockOf(loose.id), 0);
   assert.equal(stockOf(counted.id), 1);
 });
+
+test('first start: setup is asked only while the shop is really empty', () => {
+  const fresh = () => { const db = openDb(':memory:'); return { db, settings: createSettingsService(db) }; };
+  const a = fresh();
+  assert.equal(a.settings.isFresh(), true);
+  a.settings.update({ ...a.settings.get(), scheme: 'unregistered', shopName: 'Gupta Hardware' });
+  assert.equal(a.settings.isFresh(), false);
+  const b = fresh(); // never typed the shop name, but already has an item
+  createProductService(b.db).create({ name: 'Tape', unit: 'pcs', salePricePaise: 2000, purchasePricePaise: 0, minStockAlert: 5, gstRate: 0, openingStock: 0 });
+  assert.equal(b.settings.isFresh(), false);
+});

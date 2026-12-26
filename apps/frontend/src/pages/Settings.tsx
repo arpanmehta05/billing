@@ -2,16 +2,19 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Rea
 import { CUSTOMER_MODES, GST_STATES, PRINT_FORMATS, UPI_RE, formatShopDate, isValidGstin } from '@bill/shared';
 import type { PrintFormat, ShopSettings, TaxCheck } from '@bill/shared';
 import { api } from '../api/client';
-import { ArrowRight, Check, ImageUp, Info, QrCode, Save, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, ImageUp, Hand, Info, Play, QrCode, Save, Trash2 } from 'lucide-react';
+import { readQrPhoto } from '../components/readQr';
+import { TOUR, type TourPage } from '../tour/steps';
 import PaymentQr from '../components/PaymentQr';
 import BackupSection from '../components/BackupSection';
 import { useT } from '../i18n';
 import { applyTheme, savedTheme } from '../theme';
 
-function Section({ title, desc, children }: { title: string; desc: string; children: ReactNode }) {
+/** tour: name the guided tour points at */
+function Section({ title, desc, tour, children }: { title: string; desc: string; tour: string; children: ReactNode }) {
   return (
     <section className="sec">
-      <div className="sec-info">
+      <div className="sec-info" data-tour={tour}>
         <h3>{title}</h3>
         <p>{desc}</p>
       </div>
@@ -20,30 +23,10 @@ function Section({ title, desc, children }: { title: string; desc: string; child
   );
 }
 
-/** shrink a phone screenshot / photo of the QR sticker to <= 600px PNG so it stays small in the DB */
-function readQrImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, 600 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      const g = c.getContext('2d')!;
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/png'));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
-    img.src = url;
-  });
-}
-
 /** Indian financial year for the bill-number example: Apr-Mar */
 const fyNow = () => { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String((y + 1) % 100).padStart(2, '0')}`; };
 
-export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') => void }) {
+export default function Settings({ go, startTour, startPractice }: { go?: (page: 'items', filter: 'tax') => void; startTour: (only?: TourPage) => void; startPractice: () => void }) {
   const { t } = useT();
   const [s, setS] = useState<ShopSettings | null>(null);
   const [msg, setMsg] = useState('');
@@ -68,7 +51,11 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    try { set('paymentQr', await readQrImage(f)); } catch (err) { setError((err as Error).message); }
+    try {
+      const r = await readQrPhoto(f);
+      setS({ ...s, paymentQr: r.image, ...(r.upiId && { upiId: r.upiId, upiName: r.upiName }) });
+      setMsg('');
+    } catch (err) { setError((err as Error).message); }
   };
 
   const save = async (e: FormEvent) => {
@@ -81,7 +68,21 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
     <div className="page">
       <div className="page-head"><div><h1>{t('settings.title')}</h1><p>{t('settings.subtitle')}</p></div></div>
       <form className="card settings" onSubmit={save}>
-        <Section title={t('theme.sec')} desc={t('theme.desc')}>
+        <Section title={t('tour.sec')} desc={t('tour.desc')} tour="set-tour">
+          <div className="chips">
+            <button type="button" className="btn primary" onClick={() => startTour()}><Play size={16} />{t('tour.all')}</button>
+            <button type="button" className="btn" onClick={startPractice}><Hand size={16} />{t('prac.start')}</button>
+          </div>
+          <div className="hint">{t('prac.setHint')}</div>
+          <div className="tour-pick">
+            <span className="muted">{t('tour.one')}</span>
+            <div className="chips">
+              {TOUR.map((c) => <button key={c.page} type="button" className="chip" onClick={() => startTour(c.page)}>{t(`nav.${c.page}` as const)}</button>)}
+            </div>
+          </div>
+        </Section>
+
+        <Section title={t('theme.sec')} desc={t('theme.desc')} tour="set-theme">
           <div className="seg fit" role="group" aria-label={t('theme.sec')}>
             {(['dark', 'light'] as const).map((x) => (
               <button key={x} type="button" className={theme === x ? 'on' : ''} aria-pressed={theme === x}
@@ -90,7 +91,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
           </div>
         </Section>
 
-        <Section title={t('settings.sec.shop')} desc={t('settings.sec.shopDesc')}>
+        <Section title={t('settings.sec.shop')} desc={t('settings.sec.shopDesc')} tour="set-shop">
           <div className="grid2">
             <div className="field span2">
               <label>{t('settings.shopName')}</label>
@@ -115,7 +116,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
           </div>
         </Section>
 
-        <Section title={t('gst.sec')} desc={t('gst.secDesc')}>
+        <Section title={t('gst.sec')} desc={t('gst.secDesc')} tour="set-gst">
           <div className="grid2">
             <div className="span2 opts gst-opts">
               {(['unregistered', 'regular', 'composition'] as const).map((x) => (
@@ -181,7 +182,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
           </div>
         </Section>
 
-        <Section title={t('settings.sec.billing')} desc={t('settings.sec.billingDesc')}>
+        <Section title={t('settings.sec.billing')} desc={t('settings.sec.billingDesc')} tour="set-billing">
           <div className="grid2">
             <div className="span2 opts">
               {CUSTOMER_MODES.map((x) => (
@@ -202,7 +203,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
           </div>
         </Section>
 
-        <Section title={t('settings.sec.print')} desc={t('settings.sec.printDesc')}>
+        <Section title={t('settings.sec.print')} desc={t('settings.sec.printDesc')} tour="set-print">
           <div className="grid2">
             <div className="span2 opts">
               {PRINT_FORMATS.map((x) => (
@@ -225,7 +226,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
         </Section>
 
 
-        <Section title={t('settings.sec.qr')} desc={t('settings.sec.qrDesc')}>
+        <Section title={t('settings.sec.qr')} desc={t('settings.sec.qrDesc')} tour="set-qr">
           <div className="grid2">
             <div className="field">
               <label>{t('settings.upiId')}</label>

@@ -113,7 +113,7 @@ export default function PrintPreview({ title, subtitle, pdfName, phone, a4, onCl
               <button className={!fit ? 'on' : ''} onClick={() => setFit(false)}>{t('preview.actual')}</button>
             </div>
             {actions}
-            <button className="btn" onClick={savePdf}><FileDown size={16} />{t('bill.savePdf')}</button>
+            <button className="btn" data-tour="pdf" onClick={savePdf}><FileDown size={16} />{t('bill.savePdf')}</button>
             <button className="btn wa" disabled={sharing} onClick={() => (mobile ? share(mobile) : setAskPhone(''))}><MessageCircle size={16} />WhatsApp</button>
             <button className="btn primary" onClick={print}><Printer size={16} />{t('bill.print')} <kbd>Ctrl+P</kbd></button>
             <button className="btn icon" onClick={onClose} aria-label={t('close')} title={t('close')}><X size={18} /></button>

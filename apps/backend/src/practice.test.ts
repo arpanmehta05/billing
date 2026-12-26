@@ -1,0 +1,37 @@
+// hands-on practice shop: made up, in memory, never the real data
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from './db/connection.ts';
+import { createBillingService } from './services/billing.service.ts';
+import { createProductService } from './services/product.service.ts';
+import { openPracticeDb } from './services/practice.service.ts';
+import { createSettingsService } from './services/settings.service.ts';
+import { createStockService } from './services/stock.service.ts';
+
+test('practice shop: has its own items, keeps the shop name, never touches the real shop', () => {
+  const real = openDb(':memory:');
+  const settings = createSettingsService(real);
+  // the strictest real shop: GST, prefix, name and mobile required
+  settings.update({ ...settings.get(), shopName: 'Gupta Hardware', scheme: 'regular', gstin: '27AAPFU0939F1ZV', billPrefix: 'GST', customerMode: 'full', requireName: true, requirePhone: true });
+  const before = settings.get();
+
+  const p = openPracticeDb(settings.get());
+  assert.equal(p.name, ':memory:'); // no file is made
+  const ps = createSettingsService(p);
+  const nal = createProductService(p).list({ search: 'nal' }).rows[0];
+  const bill = createBillingService(p, ps, createStockService(p)).createBill({ items: [{ productId: nal.id, qty: 2 }], paymentMode: 'cash' });
+  assert.equal(ps.get().shopName, 'Gupta Hardware');
+  assert.equal(bill.totalPaise, 36000);
+
+  assert.deepEqual(settings.get(), before);
+  assert.equal(createProductService(real).list().total, 0);
+  assert.equal(createBillingService(real, settings, createStockService(real)).list().total, 0);
+  p.close();
+  assert.throws(() => ps.get()); // gone
+});
+
+test('practice also opens on a brand new app', () => {
+  const p = openPracticeDb(createSettingsService(openDb(':memory:')).get());
+  assert.ok(createProductService(p).list({ lowStock: true }).total > 0); // something to order
+  p.close();
+});
