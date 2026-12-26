@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CATEGORIES, formatINR } from '@bill/shared';
 import type { Category, Product, ProductListResult } from '@bill/shared';
 import { api } from '../api/client';
-import { Pencil, Plus, Trash2, TriangleAlert, Download, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning } from 'lucide-react';
+import { Pencil, Plus, Trash2, TriangleAlert, Download, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning, ChevronDown, ChevronUp } from 'lucide-react';
 import { useT } from '../i18n';
 import ItemForm from '../components/ItemForm';
 import ImportItems from '../components/ImportItems';
@@ -20,6 +20,8 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
   const [expOnly, setExpOnly] = useState(initialFilter === 'expiring');
   const [taxOnly, setTaxOnly] = useState(initialFilter === 'tax');
   const [category, setCategory] = useState<Category | 'none' | ''>('');
+  /** filters and the item list file: rarely needed, so out of the way until asked for */
+  const [more, setMore] = useState(!!initialFilter);
   const [importing, setImporting] = useState(false);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ProductListResult>({ rows: [], total: 0 });
@@ -36,6 +38,14 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
     const h = setTimeout(load, 200); // debounce typing
     return () => clearTimeout(h);
   }, [load]);
+
+  /** hiding also clears the filters: a list must never be shortened by something that can't be seen */
+  const toggleMore = () => {
+    if (more && (category || lowOnly || expOnly || taxOnly)) {
+      setCategory(''); setLowOnly(false); setExpOnly(false); setTaxOnly(false); setPage(1);
+    }
+    setMore(!more);
+  };
 
   const remove = async (p: Product) => {
     if (!confirm(t('items.confirmDelete'))) return;
@@ -64,21 +74,28 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
         <button className="btn primary" onClick={() => setEditing('new')}><Plus size={18} strokeWidth={2.5} />{t('items.add')}</button>
         <input className="input" placeholder={t('items.search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-        <Picker<Category | 'none' | ''> className="cat-filter" label={t('f.category')} value={category} columns={2}
-          onChange={(c) => { setCategory(c); setPage(1); }}
-          options={[{ value: '', label: t('cat.all') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) })), { value: 'none', label: t('cat.none') }]} />
-        <button className={`chip${lowOnly ? ' on' : ''}`} onClick={() => { setLowOnly(!lowOnly); setPage(1); }}>
-          <TriangleAlert size={14} />{t('items.lowOnly')}
+        <button className="btn link" onClick={toggleMore} aria-expanded={more}>
+          {more ? <ChevronUp size={16} /> : <ChevronDown size={16} />}{t(more ? 'items.less' : 'items.more')}
         </button>
-        <button className={`chip${expOnly ? ' on' : ''}`} onClick={() => { setExpOnly(!expOnly); setPage(1); }}>
-          <CalendarClock size={14} />{t('exp.filter')}
-        </button>
-        <button className={`chip${taxOnly ? ' on' : ''}`} onClick={() => { setTaxOnly(!taxOnly); setPage(1); }}>
-          <FileWarning size={14} />{t('gst.filter')}
-        </button>
-        <button className="btn link" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
-        <button className="btn link" onClick={download}><Download size={16} />{t('items.download')}</button>
       </div>
+      {more && (
+        <div className="toolbar">
+          <Picker<Category | 'none' | ''> className="cat-filter" label={t('f.category')} value={category} columns={2}
+            onChange={(c) => { setCategory(c); setPage(1); }}
+            options={[{ value: '', label: t('cat.all') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) })), { value: 'none', label: t('cat.none') }]} />
+          <button className={`chip${lowOnly ? ' on' : ''}`} onClick={() => { setLowOnly(!lowOnly); setPage(1); }}>
+            <TriangleAlert size={14} />{t('items.lowOnly')}
+          </button>
+          <button className={`chip${expOnly ? ' on' : ''}`} onClick={() => { setExpOnly(!expOnly); setPage(1); }}>
+            <CalendarClock size={14} />{t('exp.filter')}
+          </button>
+          <button className={`chip${taxOnly ? ' on' : ''}`} onClick={() => { setTaxOnly(!taxOnly); setPage(1); }}>
+            <FileWarning size={14} />{t('gst.filter')}
+          </button>
+          <button className="btn link" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
+          <button className="btn link" onClick={download}><Download size={16} />{t('items.download')}</button>
+        </div>
+      )}
 
       {error && <div className="error">{error}</div>}
 

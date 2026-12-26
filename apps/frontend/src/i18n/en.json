@@ -513,5 +513,7 @@
   "imp.updated": "Stock updated for items already in the app",
   "f.more": "More details (size, category, HSN…)",
   "f.salePrice": "Selling price (bechne ka daam) ₹",
-  "f.qty": "Quantity (dukaan mein kitna hai)"
+  "f.qty": "Quantity (dukaan mein kitna hai)",
+  "items.more": "More options",
+  "items.less": "Hide options"
 }
