@@ -6,6 +6,7 @@ import { ArrowRight, Check, ImageUp, Info, QrCode, Save, Trash2 } from 'lucide-r
 import PaymentQr from '../components/PaymentQr';
 import BackupSection from '../components/BackupSection';
 import { useT } from '../i18n';
+import { applyTheme, savedTheme } from '../theme';
 
 function Section({ title, desc, children }: { title: string; desc: string; children: ReactNode }) {
   return (
@@ -48,6 +49,7 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [theme, setTheme] = useState(savedTheme);
   const [tax, setTax] = useState<TaxCheck | null>(null);
 
   useEffect(() => {
@@ -79,6 +81,15 @@ export default function Settings({ go }: { go?: (page: 'items', filter: 'tax') =
     <div className="page">
       <div className="page-head"><div><h1>{t('settings.title')}</h1><p>{t('settings.subtitle')}</p></div></div>
       <form className="card settings" onSubmit={save}>
+        <Section title={t('theme.sec')} desc={t('theme.desc')}>
+          <div className="seg fit" role="group" aria-label={t('theme.sec')}>
+            {(['dark', 'light'] as const).map((x) => (
+              <button key={x} type="button" className={theme === x ? 'on' : ''} aria-pressed={theme === x}
+                onClick={() => { applyTheme(x); setTheme(x); }}>{t(`theme.${x}` as const)}</button>
+            ))}
+          </div>
+        </Section>
+
         <Section title={t('settings.sec.shop')} desc={t('settings.sec.shopDesc')}>
           <div className="grid2">
             <div className="field span2">
