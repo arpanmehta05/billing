@@ -519,5 +519,13 @@
   "theme.sec": "Screen colour",
   "theme.desc": "Changes at once. Printed bills are always black on white.",
   "theme.dark": "Dark",
-  "theme.light": "Light"
+  "theme.light": "Light",
+  "wa.making": "PDF ban raha hai…",
+  "wa.paste": "WhatsApp khul raha hai. Naam dekh lein, Ctrl+V dabayein, phir Enter.",
+  "wa.pasteChoose": "WhatsApp khul raha hai. Chat chunein, Ctrl+V dabayein, phir Enter.",
+  "wa.drag": "PDF copy nahi hua. Is file ko khud chat mein daalein:",
+  "wa.failed": "WhatsApp nahi khula",
+  "wa.askPhone": "Mobile number",
+  "wa.open": "Open chat",
+  "wa.choose": "Choose the chat in WhatsApp"
 }

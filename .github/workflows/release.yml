@@ -5,9 +5,9 @@ name: Publish release
 
 on:
   workflow_dispatch:
-  # changing this file only tests the build; nothing is published
+  # changing these only tests the build on Windows; nothing is published
   pull_request:
-    paths: ['.github/workflows/release.yml']
+    paths: ['.github/workflows/release.yml', 'apps/backend/src/share.ts']
 
 permissions:
   contents: read

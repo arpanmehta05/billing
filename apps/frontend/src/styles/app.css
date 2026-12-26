@@ -329,6 +329,12 @@ td.muted { font-weight: 500; }
 .preview-actions .btn.icon { padding: 7px 9px; }
 .preview-notes { padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); display: flex; gap: 16px; flex-wrap: wrap; }
 .preview-notes .ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 700; }
+.btn.wa { background: #14743f; border-color: #14743f; color: #fff; font-weight: 600; }
+.btn.wa:hover { background: #0f6134; border-color: #0f6134; }
+.btn.wa:disabled, .btn.wa:disabled:hover { background: var(--surface-3); border-color: var(--surface-3); color: var(--muted-2); }
+.wa-ask { align-items: center; gap: 12px; }
+.wa-ask label { font-weight: 700; }
+.wa-ask .input { width: 190px; }
 .preview-notes .bad { color: var(--danger); font-weight: 700; }
 .preview-body { flex: 1; min-height: 0; overflow: auto; background: var(--bg); padding: 24px; }
 .paper-wrap { margin: 0 auto; }

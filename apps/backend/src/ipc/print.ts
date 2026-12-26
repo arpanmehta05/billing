@@ -1,9 +1,11 @@
-import { BrowserWindow, app, dialog, ipcMain, type WebContents } from 'electron';
+import { BrowserWindow, app, dialog, ipcMain, shell, type WebContents } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { copyFileToClipboard, safeFileName, whatsappUrl, writePdf } from '../share.ts';
 
 interface PrintRequest {
-  mode: 'print' | 'pdf';
+  /** share: PDF into Documents\BillSarthi bills and onto the clipboard, ready to paste in WhatsApp */
+  mode: 'print' | 'pdf' | 'share';
   /** file name hint for PDF, e.g. the bill number */
   name?: string;
   format?: 'a4' | 'thermal';
@@ -31,6 +33,8 @@ export function registerPrintIpc(): void {
       if (win && bg && !win.isDestroyed()) win.setBackgroundColor(bg);
     }
   });
+  ipcMain.handle('print:openWhatsapp', (_e, phone?: string | null) =>
+    shell.openExternal(whatsappUrl(phone, !!app.getApplicationNameForProtocol('whatsapp://'))));
 }
 
 async function printBill(wc: WebContents, { mode, name, format = 'a4', heightPx = 600 }: PrintRequest) {
@@ -47,7 +51,13 @@ async function printBill(wc: WebContents, { mode, name, format = 'a4', heightPx 
         ? { printBackground: true, pageSize: 'A4', margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } }
         : { printBackground: true, pageSize: { width: 3.15, height: heightPx / 96 + 0.4 }, margins: { top: 0.1, bottom: 0.1, left: 0.1, right: 0.1 } },
     );
-    const safe = String(name || 'bill').replace(/[\\/:*?"<>|]/g, '-');
+    if (mode === 'share') {
+      const file = writePdf(path.join(app.getPath('documents'), 'BillSarthi bills'), String(name || 'bill'), data);
+      const copied = await copyFileToClipboard(file);
+      if (!copied) shell.showItemInFolder(file); // can still be dragged into the chat
+      return { path: file, copied };
+    }
+    const safe = safeFileName(String(name || 'bill'));
     const dir = process.env.BILLSARTHI_PDF_DIR;
     const file = dir
       ? path.join(dir, `${safe}.pdf`)

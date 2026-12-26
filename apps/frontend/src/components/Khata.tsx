@@ -170,7 +170,7 @@ export default function Khata({ customerId, shop, onClose, onChanged }: Props) {
       {editing && c && <CustomerForm customer={c} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); changed(); }} />}
       {printing && ledger && (
         <PrintPreview title={t('udhar.statement')} subtitle={ledger.customer.name} a4 deps={ledger}
-          pdfName={`${ledger.customer.name} statement ${todayIso()}`} onClose={() => setPrinting(false)}>
+          pdfName={`${ledger.customer.name} statement ${todayIso()}`} phone={ledger.customer.phone} onClose={() => setPrinting(false)}>
           <Statement ledger={ledger} shop={shop} />
         </PrintPreview>
       )}
