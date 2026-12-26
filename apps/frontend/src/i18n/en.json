@@ -19,15 +19,14 @@
   "col.gst": "GST",
   "col.stock": "Stock",
   "col.actions": "Actions",
-  "f.name": "Item name",
+  "f.name": "Item name (saman ka naam)",
   "f.barcode": "Barcode",
   "f.hsn": "HSN code",
   "f.unit": "Unit",
-  "f.purchasePrice": "Purchase price (₹)",
+  "f.purchasePrice": "Cost price (kharid ka daam) ₹",
   "f.gst": "GST rate",
   "f.minStock": "Low stock alert at",
-  "f.currentStock": "Current stock",
-  "f.stockNote": "Counted the shop? Type the correct number here.",
+  "f.stockNote": "Galat hai? Sahi number yahan likhein.",
   "edit": "Edit",
   "delete": "Delete",
   "save": "Save",
@@ -512,5 +511,7 @@
   "dash.gotStockHint": "Goods from a supplier",
   "items.download": "Download item list",
   "imp.updated": "Stock updated for items already in the app",
-  "f.more": "More details (size, category, HSN…)"
+  "f.more": "More details (size, category, HSN…)",
+  "f.salePrice": "Selling price (bechne ka daam) ₹",
+  "f.qty": "Quantity (dukaan mein kitna hai)"
 }
