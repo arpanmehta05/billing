@@ -4,7 +4,7 @@ import { createBillingService } from '../services/billing.service.ts';
 import { createCustomerService } from '../services/customer.service.ts';
 import { createDashboardService } from '../services/dashboard.service.ts';
 import { createOrderService } from '../services/order.service.ts';
-import { openPracticeDb } from '../services/practice.service.ts';
+import { createPractice } from '../services/practice.service.ts';
 import { createProductService } from '../services/product.service.ts';
 import { createPurchaseService } from '../services/purchase.service.ts';
 import { createReportService } from '../services/report.service.ts';
@@ -32,15 +32,20 @@ export function registerIpc(db: Db): void {
   const real = createServices(db);
   /** what the screens work on right now: the shop, or the practice shop */
   let s = real;
-  let practice: Db | null = null;
+  let practice: ReturnType<typeof createPractice> | null = null;
   registerPrintIpc();
 
-  // hands-on practice: true = a new made-up shop, false = back to the real one and the made-up one is gone
-  ipcMain.handle('app:practice', (_e, on: boolean) => {
-    s = real;
-    practice?.close();
-    practice = on ? openPracticeDb(real.settings.get()) : null;
-    if (practice) s = createServices(practice);
+  // hands-on practice: true = a new made-up shop, false = back to the real one and the made-up one is gone;
+  // save / load = remember or bring back how the made-up shop looked before a step
+  ipcMain.handle('app:practice', (_e, p: boolean | { save: number } | { load: number }) => {
+    if (typeof p === 'boolean') {
+      s = real;
+      practice?.close();
+      practice = p ? createPractice(real.settings.get()) : null;
+    } else if (!practice) throw new Error('Practice is not open');
+    else if ('save' in p) return practice.save(p.save);
+    else practice.load(p.load);
+    if (practice) s = createServices(practice.db);
   });
 
   // one line per channel; services stay Electron-free

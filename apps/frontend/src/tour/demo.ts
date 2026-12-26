@@ -93,6 +93,9 @@ function shopData(shop: ShopSettings) {
   return { b1, bills, customers, ledger, supplier, supplierLedger, dashboard, orders, gst, stock };
 }
 
+/** one everyday bill, to show how a printed one looks */
+export const sampleBill = (shop: ShopSettings): Bill => shopData(shop).bills[0];
+
 /** reads that show the real thing in the tour too: the shop's own settings, the backup list, the app version */
 const REAL = new Set(['settings:get', 'backup:status', 'app:info']);
 

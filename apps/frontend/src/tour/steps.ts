@@ -1,7 +1,6 @@
-export type TourPage = 'home' | 'billing' | 'bills' | 'udhaar' | 'items' | 'purchases' | 'suppliers' | 'reports' | 'settings';
+import type { Action } from './act';
 
-/** what the tour does on the page before it points: click something, type into a box, or put the cursor there */
-export type Action = string | { type: string; text: string } | { focus: string };
+export type TourPage = 'home' | 'billing' | 'bills' | 'udhaar' | 'items' | 'purchases' | 'suppliers' | 'reports' | 'settings';
 
 export interface Step {
   /** the button or box to point at. Not on this shop's screen: the step is left out. */

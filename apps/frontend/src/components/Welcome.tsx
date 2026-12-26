@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { PRINT_FORMATS, UPI_RE, isValidGstin } from '@bill/shared';
-import type { ShopSettings } from '@bill/shared';
-import { ArrowLeft, ArrowRight, Check, CircleCheckBig, Hand, ImageUp, Play, TriangleAlert } from 'lucide-react';
+import type { PrintFormat, ShopSettings } from '@bill/shared';
+import { ArrowLeft, ArrowRight, Check, CircleCheckBig, Hand, ImageUp, TriangleAlert } from 'lucide-react';
 import { api } from '../api/client';
 import { useT, type Lang } from '../i18n';
 import Logo from './Logo';
 import PaymentQr from './PaymentQr';
 import { readQrPhoto } from './readQr';
+import Invoice from './Invoice';
+import { Thermal } from './Receipt';
+import { sampleBill } from '../tour/demo';
 
 const STEPS = ['lang', 'shop', 'gst', 'print', 'upi', 'done'] as const;
 const LANGS: { id: Lang; name: string; hint: string }[] = [
@@ -14,8 +17,18 @@ const LANGS: { id: Lang; name: string; hint: string }[] = [
   { id: 'en', name: 'English', hint: 'Aasaan English aur Hinglish mein' },
 ];
 
+/** the real bill, made small, with the shop's own name on it */
+function PaperSample({ shop, format }: { shop: ShopSettings; format: PrintFormat }) {
+  const bill = sampleBill(shop);
+  return (
+    <span className={`paper-sample ${format}`} aria-hidden="true">
+      <span className="paper">{format === 'a4' ? <Invoice bill={bill} shop={shop} /> : <Thermal bill={bill} shop={shop} />}</span>
+    </span>
+  );
+}
+
 /** First start on a new laptop: language, shop, GST, printer and UPI QR, one small question at a time */
-export default function Welcome({ onDone, onSkip }: { onDone: (next: 'tour' | 'practice' | null) => void; onSkip: () => void }) {
+export default function Welcome({ onDone, onSkip }: { onDone: (withPractice: boolean) => void; onSkip: () => void }) {
   const { t, lang, setLang } = useT();
   const [n, setN] = useState(0);
   const [s, setS] = useState<ShopSettings | null>(null);
@@ -133,6 +146,7 @@ export default function Welcome({ onDone, onSkip }: { onDone: (next: 'tour' | 'p
                 {PRINT_FORMATS.map((x) => (
                   <button key={x} type="button" className={`opt${s.printFormat === x ? ' on' : ''}`} onClick={() => set({ printFormat: x })}>
                     <b>{t(`wel.${x}` as const)}</b><small>{t(`wel.${x}Hint` as const)}</small>
+                    <PaperSample shop={s} format={x} />
                   </button>
                 ))}
               </div>
@@ -167,9 +181,8 @@ export default function Welcome({ onDone, onSkip }: { onDone: (next: 'tour' | 'p
               <CircleCheckBig size={52} />
               <h2 id="wel-title">{t('wel.done')}</h2>
               <p>{t('wel.doneHint')}</p>
-              <button type="button" className="btn cta big" autoFocus onClick={() => onDone('tour')}><Play size={20} />{t('tour.start')}</button>
-              <button type="button" className="btn big" onClick={() => onDone('practice')}><Hand size={20} />{t('prac.start')}</button>
-              <button type="button" className="btn link" onClick={() => onDone(null)}>{t('wel.straight')}</button>
+              <button type="button" className="btn cta big" autoFocus onClick={() => onDone(true)}><Hand size={20} />{t('prac.start')}</button>
+              <button type="button" className="btn link" onClick={() => onDone(false)}>{t('wel.straight')}</button>
             </div>
           )}
           {error && <div className="error">{error}</div>}
@@ -188,18 +201,17 @@ export default function Welcome({ onDone, onSkip }: { onDone: (next: 'tour' | 'p
   );
 }
 
-/** asked once on a laptop that already has a shop in it (after the update that brought the tour) */
-export function TourOffer({ onStart, onPractice, onLater }: { onStart: () => void; onPractice: () => void; onLater: () => void }) {
+/** asked once on a laptop that already has a shop in it (after the update that brought the practice) */
+export function PracticeOffer({ onStart, onLater }: { onStart: () => void; onLater: () => void }) {
   const { t } = useT();
   return (
     <div className="overlay">
       <div className="modal welcome" role="dialog" aria-modal="true" aria-labelledby="offer-title">
         <div className="welcome-body welcome-done">
-          <Play size={48} />
-          <h2 id="offer-title">{t('tour.offer')}</h2>
-          <p>{t('tour.offerHint')}</p>
-          <button className="btn cta big" autoFocus onClick={onStart}><Play size={20} />{t('tour.start')}</button>
-          <button className="btn big" onClick={onPractice}><Hand size={20} />{t('prac.start')}</button>
+          <Hand size={48} />
+          <h2 id="offer-title">{t('prac.offer')}</h2>
+          <p>{t('prac.offerHint')}</p>
+          <button className="btn cta big" autoFocus onClick={onStart}><Hand size={20} />{t('prac.start')}</button>
           <button className="btn link" onClick={onLater}>{t('tour.later')}</button>
         </div>
       </div>

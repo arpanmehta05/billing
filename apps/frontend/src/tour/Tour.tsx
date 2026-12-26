@@ -3,45 +3,22 @@ import { createPortal, flushSync } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, SkipForward, X } from 'lucide-react';
 import { useT, type Key } from '../i18n';
 import { boxAround, placeCard, sameBox, type Box } from './place';
-import { TOUR, type Action, type TourPage } from './steps';
+import { act, find, sleep } from './act';
+import { TOUR, type TourPage } from './steps';
 
 interface Props {
   /** one screen only (from Settings), or every screen */
   only?: TourPage;
   /** draw this page fresh: a new mount key closes whatever form the step before had opened */
   show: (page: TourPage, mount: string) => void;
-  /** finished = seen to the end, not stopped half-way */
-  onClose: (finished: boolean) => void;
+  onClose: () => void;
 }
 
-const WAIT_MS = 2000;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const NAV_KEY: Record<TourPage, Key> = {
   home: 'nav.home', billing: 'nav.billing', bills: 'nav.bills', udhaar: 'nav.udhaar', items: 'nav.items',
   purchases: 'nav.purchases', suppliers: 'nav.suppliers', reports: 'nav.reports', settings: 'nav.settings',
 };
 const steps = TOUR.flatMap((c) => c.steps.map((s, n) => ({ ...s, page: c.page, n, of: c.steps.length })));
-
-async function find(sel: string, dead: () => boolean): Promise<HTMLElement | null> {
-  for (const end = Date.now() + WAIT_MS; Date.now() < end && !dead(); await sleep(40)) {
-    const el = document.querySelector<HTMLElement>(sel);
-    if (el && el.offsetWidth > 0 && !(el as HTMLButtonElement).disabled) return el;
-  }
-  return null;
-}
-
-/** the page is inert meanwhile, so nothing can really take the cursor: React is told instead */
-async function act(a: Action, dead: () => boolean): Promise<boolean> {
-  const el = await find(typeof a === 'string' ? a : 'type' in a ? a.type : a.focus, dead);
-  if (!el || dead()) return false;
-  if (typeof a === 'string') el.click();
-  else if ('focus' in a) el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  else {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, a.text);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  return true;
-}
 
 /** Points at every button on the real screens, one at a time. Nothing behind it can be pressed, and the data is a sample shop. */
 export default function Tour({ only, show, onClose }: Props) {
@@ -63,7 +40,7 @@ export default function Tour({ only, show, onClose }: Props) {
   const isLast = i === last;
 
   const go = useCallback((to: number) => {
-    if (to > last) return onClose(true);
+    if (to > last) return onClose();
     if (to < first) return;
     setI((from) => { dir.current = to < from ? -1 : 1; return to; });
   }, [first, last, onClose]);
@@ -132,7 +109,7 @@ export default function Tour({ only, show, onClose }: Props) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { e.preventDefault(); onClose(false); }
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (ready) go(i + (e.key === 'ArrowRight' ? 1 : -1)); }
       else if (e.ctrlKey || e.metaKey) e.preventDefault();
     };
@@ -151,7 +128,7 @@ export default function Tour({ only, show, onClose }: Props) {
         <div className="tour-head">
           <span>{t(NAV_KEY[step.page])} · {step.n + 1}/{step.of}</span>
           <em>{t('tour.sample')}</em>
-          <button className="btn link" onClick={() => onClose(false)} aria-label={t('tour.stop')} title={t('tour.stop')}><X size={18} /></button>
+          <button className="btn link" onClick={onClose} aria-label={t('tour.stop')} title={t('tour.stop')}><X size={18} /></button>
         </div>
         <b id="tour-title">{words(title)}</b>
         <p>{words(text)}</p>

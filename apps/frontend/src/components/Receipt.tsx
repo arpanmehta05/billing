@@ -16,7 +16,7 @@ interface Props {
   notice?: ReactNode;
 }
 
-function Thermal({ bill, shop }: { bill: Bill; shop: ShopSettings }) {
+export function Thermal({ bill, shop }: { bill: Bill; shop: ShopSettings }) {
   const { t } = useT();
   const gst = bill.scheme === 'regular'; // as saved on the bill
   return (
