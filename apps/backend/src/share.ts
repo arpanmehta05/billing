@@ -40,10 +40,14 @@ export function copyFileToClipboard(file: string): Promise<boolean> {
 
 /**
  * WhatsApp's own free "click to chat" link: opens that number's chat, or just WhatsApp when there is no number.
- * The installed app if there is one, else WhatsApp Web in the browser.
+ * text is typed into the chat, ready to send. The installed app if there is one, else WhatsApp Web in the browser.
  */
-export function whatsappUrl(phone: string | null | undefined, installed: boolean): string {
+export function whatsappUrl(phone: string | null | undefined, installed: boolean, text = ''): string {
   const m = normalizeMobile(phone);
-  if (!m) return installed ? 'whatsapp://' : 'https://web.whatsapp.com/';
-  return `${installed ? 'whatsapp://send' : 'https://web.whatsapp.com/send'}?phone=91${m}`;
+  if (!m && !text) return installed ? 'whatsapp://' : 'https://web.whatsapp.com/';
+  const q = [m && `phone=91${m}`, text && `text=${encodeURIComponent(text)}`].filter(Boolean).join('&');
+  return `${installed ? 'whatsapp://send' : 'https://web.whatsapp.com/send'}?${q}`;
 }
+
+/** Windows refuses links longer than about 2080 characters (a long list, or Hindi, which takes 9 per letter) */
+export const MAX_LINK = 2000;

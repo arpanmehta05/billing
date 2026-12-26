@@ -1,7 +1,7 @@
-import { BrowserWindow, app, dialog, ipcMain, shell, type WebContents } from 'electron';
+import { BrowserWindow, app, clipboard, dialog, ipcMain, shell, type WebContents } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { copyFileToClipboard, safeFileName, whatsappUrl, writePdf } from '../share.ts';
+import { MAX_LINK, copyFileToClipboard, safeFileName, whatsappUrl, writePdf } from '../share.ts';
 
 interface PrintRequest {
   /** share: PDF into Documents\BillSarthi bills and onto the clipboard, ready to paste in WhatsApp */
@@ -33,8 +33,18 @@ export function registerPrintIpc(): void {
       if (win && bg && !win.isDestroyed()) win.setBackgroundColor(bg);
     }
   });
-  ipcMain.handle('print:openWhatsapp', (_e, phone?: string | null) =>
-    shell.openExternal(whatsappUrl(phone, !!app.getApplicationNameForProtocol('whatsapp://'))));
+  // returns true when the text was too long for the link: it is on the clipboard instead, to be pasted
+  ipcMain.handle('print:openWhatsapp', async (_e, { phone, text = '' }: { phone?: string | null; text?: string }) => {
+    const installed = !!app.getApplicationNameForProtocol('whatsapp://');
+    let url = whatsappUrl(phone, installed, text);
+    const paste = url.length > MAX_LINK;
+    if (paste) {
+      clipboard.writeText(text);
+      url = whatsappUrl(phone, installed);
+    }
+    await shell.openExternal(url);
+    return paste;
+  });
 }
 
 async function printBill(wc: WebContents, { mode, name, format = 'a4', heightPx = 600 }: PrintRequest) {

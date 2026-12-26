@@ -3,6 +3,7 @@ import type { Db } from '../db/connection.ts';
 import { createBillingService } from '../services/billing.service.ts';
 import { createCustomerService } from '../services/customer.service.ts';
 import { createDashboardService } from '../services/dashboard.service.ts';
+import { createOrderService } from '../services/order.service.ts';
 import { createProductService } from '../services/product.service.ts';
 import { createPurchaseService } from '../services/purchase.service.ts';
 import { createReportService } from '../services/report.service.ts';
@@ -17,6 +18,7 @@ export function registerIpc(db: Db): void {
   const stock = createStockService(db);
   const billing = createBillingService(db, settings, stock);
   const purchase = createPurchaseService(db, settings, stock);
+  const order = createOrderService(db, stock);
   const report = createReportService(db);
   const customer = createCustomerService(db);
   const supplier = createSupplierService(db);
@@ -55,11 +57,19 @@ export function registerIpc(db: Db): void {
   ipcMain.handle('supplier:update', (_e, { id, input }) => supplier.update(id, input));
   ipcMain.handle('supplier:ledger', (_e, id: number) => supplier.ledger(id));
   ipcMain.handle('supplier:pay', (_e, input) => supplier.addPayment(input));
+  ipcMain.handle('supplier:goods', (_e, input) => supplier.addGoods(input));
+  ipcMain.handle('supplier:cancelGoods', (_e, id: number) => supplier.cancelGoods(id));
   ipcMain.handle('supplier:cancelPayment', (_e, id: number) => supplier.cancelPayment(id));
 
   ipcMain.handle('stock:purchase', (_e, input) => purchase.create(input));
   ipcMain.handle('stock:purchaseGet', (_e, id: number) => purchase.get(id));
   ipcMain.handle('stock:purchaseList', (_e, q) => purchase.list(q));
+
+  ipcMain.handle('stock:orders', () => order.list());
+  ipcMain.handle('stock:orderAdd', (_e, input) => order.add(input));
+  ipcMain.handle('stock:orderQty', (_e, input) => order.setQty(input));
+  ipcMain.handle('stock:orderRemove', (_e, id: number) => order.remove(id));
+  ipcMain.handle('stock:orderArrived', (_e, input) => order.arrived(input));
 
   ipcMain.handle('report:dashboard', () => dashboard.get());
   ipcMain.handle('report:gstSummary', (_e, month: string) => report.gstSummary(month));

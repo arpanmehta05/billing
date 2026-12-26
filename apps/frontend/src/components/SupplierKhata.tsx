@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatINR, formatShopDate, todayIso } from '@bill/shared';
 import type { LedgerEntry, ShopSettings, Supplier, SupplierLedger } from '@bill/shared';
-import { Pencil, Printer, Send, Undo2, X } from 'lucide-react';
+import { PackagePlus, Pencil, Printer, Send, Undo2, X } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import SupplierPaymentForm from './SupplierPaymentForm';
@@ -63,7 +63,7 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
   const { t } = useT();
   const [ledger, setLedger] = useState<SupplierLedger | null>(null);
   const [error, setError] = useState('');
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<'pay' | 'goods' | null>(null);
   const [editing, setEditing] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [shop, setShop] = useState<ShopSettings | null>(null);
@@ -77,14 +77,15 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
 
   const describe = (e: LedgerEntry) => {
     if (e.kind === 'opening') return t('sup.openingLine');
+    if (e.kind === 'goods') return `${t('sup.goodsLine')}${e.ref ? ` · ${e.ref}` : ''}`;
     if (e.kind === 'purchase') return `${t('sup.purchaseLine')} ${e.ref}`;
     const [mode, extra] = e.ref.split(' · ');
     const m = t(`rmode.${mode}` as 'rmode.cash');
     return `${t('sup.paidLine')} (${m})${extra === '@purchase' ? ` · ${t('sup.withPurchase')}` : extra ? ` · ${extra}` : ''}`;
   };
   const undo = async (e: LedgerEntry) => {
-    if (!confirm(`${t('udhar.confirmUndo')} ${formatINR(e.creditPaise)}?`)) return;
-    try { await api<Supplier>('supplier:cancelPayment', e.id); changed(); } catch (err) { setError((err as Error).message); }
+    if (!confirm(`${t('udhar.confirmUndo')} ${formatINR(e.creditPaise || e.debitPaise)}?`)) return;
+    try { await api<Supplier>(e.kind === 'goods' ? 'supplier:cancelGoods' : 'supplier:cancelPayment', e.id); changed(); } catch (err) { setError((err as Error).message); }
   };
 
   useEffect(() => {
@@ -112,7 +113,8 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
         </div>
         {s && (
           <div className="khata-actions">
-            <button className="btn primary" onClick={() => setPaying(true)}><Send size={16} />{t('sup.payDiya')}</button>
+            <button className="btn primary" onClick={() => setPaying('goods')}><PackagePlus size={16} />{t('sup.goods')}</button>
+            <button className="btn primary" onClick={() => setPaying('pay')}><Send size={16} />{t('sup.payDiya')}</button>
             <button className="btn" onClick={() => setPrinting(true)} disabled={!shop}><Printer size={16} />{t('udhar.printSt')}</button>
             <button className="btn" onClick={() => setEditing(true)}><Pencil size={16} />{t('sup.edit')}</button>
           </div>
@@ -135,7 +137,7 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
                   <td className="num ok-text">{e.creditPaise ? formatINR(e.creditPaise) : ''}</td>
                   <td className="num"><b>{formatINR(e.balancePaise)}</b></td>
                   <td className="num">
-                    {e.kind === 'payment' && !e.cancelled && (
+                    {(e.kind === 'payment' || e.kind === 'goods') && !e.cancelled && (
                       <button className="btn link danger" title={t('udhar.undoHint')} onClick={() => undo(e)}><Undo2 size={14} />{t('udhar.undo')}</button>
                     )}
                   </td>
@@ -146,7 +148,7 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
           {ledger && ledger.entries.length === 0 && <div className="empty">{t('sup.noEntries')}</div>}
         </div>
       </div>
-      {paying && s && <SupplierPaymentForm supplier={s} onClose={() => setPaying(false)} onSaved={() => { setPaying(false); changed(); }} />}
+      {paying && s && <SupplierPaymentForm supplier={s} goods={paying === 'goods'} onClose={() => setPaying(null)} onSaved={() => { setPaying(null); changed(); }} />}
       {printing && ledger && shop && (
         <PrintPreview title={t('sup.statement')} subtitle={ledger.supplier.name} a4 deps={ledger}
           pdfName={`${ledger.supplier.name} statement ${todayIso()}`} phone={ledger.supplier.phone} onClose={() => setPrinting(false)}>

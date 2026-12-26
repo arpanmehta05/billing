@@ -1,14 +1,16 @@
 import { GSTIN_RE, RECEIPT_MODES, isIsoDate, likeEscape, normalizeMobile, todayIso } from '@bill/shared';
 import type {
-  LedgerEntry, ReceiptMode, Supplier, SupplierInput, SupplierLedger, SupplierListQuery, SupplierListResult, SupplierPaymentInput,
+  LedgerEntry, ReceiptMode, Supplier, SupplierGoodsInput, SupplierInput, SupplierLedger, SupplierListQuery, SupplierListResult, SupplierPaymentInput,
 } from '@bill/shared';
 import type { Db } from '../db/connection.ts';
 
 /** Suppliers khata: what the shop owes. The mirror of the customer udhaar khata. */
 const OWED = `SELECT COALESCE(SUM(total_paise), 0) FROM purchases p WHERE p.supplier_id = s.id AND p.on_khata = 1`;
+/** goods taken on credit, entered as an amount only */
+const GOODS = `SELECT COALESCE(SUM(amount_paise), 0) FROM supplier_goods g WHERE g.supplier_id = s.id AND g.status = 'active'`;
 const PAID = `SELECT COALESCE(SUM(amount_paise), 0) FROM supplier_payments x WHERE x.supplier_id = s.id AND x.status = 'active'`;
 const COLS = `s.id, s.name, s.phone, s.address, s.gstin, s.opening_balance_paise AS openingBalancePaise, s.notes,
-  s.opening_balance_paise + (${OWED}) - (${PAID}) AS balancePaise,
+  s.opening_balance_paise + (${OWED}) + (${GOODS}) - (${PAID}) AS balancePaise,
   (SELECT MAX(paid_on) FROM supplier_payments x WHERE x.supplier_id = s.id AND x.status = 'active') AS lastPaymentOn,
   (SELECT MAX(invoice_date) FROM purchases p WHERE p.supplier_id = s.id) AS lastPurchaseOn`;
 
@@ -111,6 +113,24 @@ export function createSupplierService(db: Db) {
       return get(s.id);
     },
 
+    /** "Saman liya": goods taken on credit, only the amount. No items, no stock, no GST. */
+    addGoods(input: SupplierGoodsInput): Supplier {
+      const s = get(input.supplierId);
+      if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) throw new Error('Enter the amount');
+      const on = input.takenOn?.trim() || todayIso();
+      if (!isIsoDate(on)) throw new Error('Invalid date');
+      if (on > todayIso()) throw new Error('Date cannot be in the future');
+      db.prepare('INSERT INTO supplier_goods (supplier_id, amount_paise, taken_on, note) VALUES (?,?,?,?)').run(s.id, input.amountPaise, on, input.note?.trim() || null);
+      return get(s.id);
+    },
+
+    cancelGoods(id: number): Supplier {
+      const g = db.prepare("SELECT supplier_id s FROM supplier_goods WHERE id = ? AND status = 'active'").get(id) as { s: number } | undefined;
+      if (!g) throw new Error('Entry not found or already cancelled');
+      db.prepare("UPDATE supplier_goods SET status = 'cancelled' WHERE id = ?").run(id);
+      return get(g.s);
+    },
+
     cancelPayment(paymentId: number): Supplier {
       const p = db.prepare('SELECT supplier_id s, status st FROM supplier_payments WHERE id = ?').get(paymentId) as { s: number; st: string } | undefined;
       if (!p) throw new Error('Payment not found');
@@ -126,10 +146,13 @@ export function createSupplierService(db: Db) {
         SELECT 'purchase' kind, id, invoice_date date, COALESCE(invoice_no, '#' || id) ref, total_paise debit, 0 credit, 0 cancelled, created_at at, 0 seq
           FROM purchases WHERE supplier_id = ? AND on_khata = 1
         UNION ALL
+        SELECT 'goods', id, taken_on, COALESCE(note, ''), amount_paise, 0, status = 'cancelled', created_at, 0
+          FROM supplier_goods WHERE supplier_id = ?
+        UNION ALL
         SELECT 'payment', id, paid_on, mode || CASE WHEN purchase_id IS NOT NULL THEN ' · @purchase' ELSE COALESCE(' · ' || note, '') END,
                0, amount_paise, status = 'cancelled', created_at, 1
           FROM supplier_payments WHERE supplier_id = ?
-        ORDER BY date, at, seq, id`).all(id, id) as { kind: LedgerEntry['kind']; id: number; date: string; ref: string; debit: number; credit: number; cancelled: number }[];
+        ORDER BY date, at, seq, id`).all(id, id, id) as { kind: LedgerEntry['kind']; id: number; date: string; ref: string; debit: number; credit: number; cancelled: number }[];
       let bal = supplier.openingBalancePaise;
       const entries: LedgerEntry[] = [];
       if (bal) entries.push({ kind: 'opening', id: 0, date: '', ref: '', debitPaise: Math.max(bal, 0), creditPaise: Math.max(-bal, 0), balancePaise: bal, cancelled: false });
