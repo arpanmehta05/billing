@@ -10,8 +10,7 @@ interface Props {
   typed: string;
   /** GST is asked only when it will be charged on this bill */
   askGst: boolean;
-  /** stockKnown = the shop also typed how many it has */
-  onAdded: (p: Product, qty: number, stockKnown: boolean) => void;
+  onAdded: (p: Product, qty: number) => void;
   onClose: () => void;
 }
 
@@ -47,7 +46,7 @@ export default function QuickItem({ typed, askGst, onAdded, onClose }: Props) {
     };
     setBusy(true);
     try {
-      onAdded(await api<Product>('product:create', input), Number(qty), stock.trim() !== '');
+      onAdded(await api<Product>('product:create', input), Number(qty));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

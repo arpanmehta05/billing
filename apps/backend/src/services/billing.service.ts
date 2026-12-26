@@ -129,7 +129,7 @@ export function createBillingService(db: Db, settings: SettingsService, stock: S
           insItem.run(billId, l.p.id, l.p.name, l.p.hsn, l.p.unit, l.qty, l.pricePaise, l.discountPaise,
             applyTax ? l.p.gstRate : 0, t.taxablePaise, t.cgstPaise, t.sgstPaise, t.igstPaise, t.totalPaise);
           // shopkeepers often sell before entering stock: warn, never block
-          if (stock.applyDelta(l.p.id, -l.qty, 'Sale', billId) < 0) negativeStock.push(l.p.name);
+          if (stock.sell(l.p.id, l.qty, billId) < 0) negativeStock.push(l.p.name);
         });
 
         return { ...get(billId), negativeStock };
@@ -142,7 +142,7 @@ export function createBillingService(db: Db, settings: SettingsService, stock: S
         const b = get(id);
         if (b.status === 'cancelled') throw new Error('Bill already cancelled');
         db.prepare("UPDATE bills SET status = 'cancelled' WHERE id = ?").run(id);
-        for (const it of b.items) stock.applyDelta(it.productId, it.qty, 'Cancel', id);
+        stock.unsell(id);
       })();
       return get(id);
     },

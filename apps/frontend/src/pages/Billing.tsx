@@ -24,8 +24,6 @@ interface Line {
   /** line discount % (0-100) */
   disc: number;
   expiryDate: string | null;
-  /** added as a new item on this bill without a stock count: going below zero is expected, no warning */
-  uncounted?: boolean;
 }
 
 const PAY_ICON = { cash: Banknote, upi: Smartphone, card: CreditCard, credit: NotebookPen } as const;
@@ -68,11 +66,11 @@ export default function Billing() {
 
   useEffect(() => { api<ShopSettings>('settings:get').then(setShop).catch((e: Error) => setError(e.message)); }, []);
 
-  const add = (p: Product, qty = 1, uncounted = false) => {
+  const add = (p: Product, qty = 1) => {
     setCart((c) => {
       const i = c.findIndex((l) => l.productId === p.id);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l));
-      return [...c, { productId: p.id, name: itemLabel(p), unit: p.unit, pricePaise: p.salePricePaise, rate: fromPaise(p.salePricePaise), listPaise: p.salePricePaise, gstRate: p.gstRate, qty, disc: 0, expiryDate: p.expiryDate, uncounted }];
+      return [...c, { productId: p.id, name: itemLabel(p), unit: p.unit, pricePaise: p.salePricePaise, rate: fromPaise(p.salePricePaise), listPaise: p.salePricePaise, gstRate: p.gstRate, qty, disc: 0, expiryDate: p.expiryDate }];
     });
     setError('');
   };
@@ -135,8 +133,6 @@ export default function Billing() {
     return () => window.removeEventListener('keydown', k);
   });
 
-  const negative = (done?.negativeStock ?? []).filter((n) => !cart.some((l) => l.uncounted && l.name === n));
-
   return (
     <div className="page">
       <div className="page-head"><h1>{t('bill.title')}</h1></div>
@@ -149,7 +145,7 @@ export default function Billing() {
           {newItem !== null && (
             <QuickItem key={newItem} typed={newItem} askGst={applyTax}
               onClose={() => { setNewItem(null); focusSearch(); }}
-              onAdded={(p, qty, stockKnown) => { setNewItem(null); add(p, qty, !stockKnown); focusSearch(); }} />
+              onAdded={(p, qty) => { setNewItem(null); add(p, qty); focusSearch(); }} />
           )}
 
           {(cart.length > 0 || newItem === null) && <div className="card">
@@ -302,7 +298,7 @@ export default function Billing() {
           bill={done}
           shop={shop}
           onClose={reset}
-          notice={negative.length > 0 && <span className="bad">{t('bill.negWarn')} {negative.join(', ')}</span>}
+          notice={done.negativeStock.length > 0 && <span className="bad">{t('bill.negWarn')} {done.negativeStock.join(', ')}</span>}
         >
           <button className="btn" onClick={reset}><FilePlus2 size={16} />{t('bill.new')}</button>
         </Receipt>
