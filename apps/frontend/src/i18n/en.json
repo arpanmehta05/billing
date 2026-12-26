@@ -548,5 +548,12 @@
   "sup.goodsLine": "Saman liya",
   "sup.goodsNotePh": "e.g. bill no. 245",
   "sup.moreEntry": "Change date or add a note",
-  "sup.more": "More details (GSTIN, note)"
+  "sup.more": "More details (GSTIN, note)",
+  "udhar.items": "items",
+  "udhar.gstAdded": "GST",
+  "udhar.askItems": "Statement mein items bhi dikhane hain?",
+  "udhar.noItems": "Sirf hisaab",
+  "udhar.noItemsHint": "Only bill totals and payments",
+  "udhar.withItems": "Items ke saath",
+  "udhar.withItemsHint": "Every bill's items, quantity and price"
 }
