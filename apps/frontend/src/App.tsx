@@ -12,9 +12,9 @@ import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Suppliers from './pages/Suppliers';
 import Udhaar from './pages/Udhaar';
-import Welcome, { TourOffer } from './components/Welcome';
+import Welcome, { PracticeOffer } from './components/Welcome';
 import Tour from './tour/Tour';
-import Practice, { PracticeCard } from './tour/Practice';
+import Practice, { PracticeDone } from './tour/Practice';
 import { demoApi } from './tour/demo';
 import type { TourPage } from './tour/steps';
 import { api, setDemo } from './api/client';
@@ -51,7 +51,7 @@ export default function App() {
   /** new value = the page is drawn afresh (after setup, and by the tour) */
   const [mount, setMount] = useState('');
   const [first, setFirst] = useState<'setup' | 'offer' | null>(null);
-  const [practice, setPractice] = useState<'try' | 'on' | 'done' | null>(null);
+  const [practice, setPractice] = useState<'on' | 'done' | null>(null);
   /** nothing real in this shop yet: after practice they get an empty, new app */
   const [empty, setEmpty] = useState(false);
   const [tour, setTour] = useState<{ only?: TourPage } | null>(null);
@@ -83,19 +83,17 @@ export default function App() {
     await api('app:practice', false).catch(() => {});
     setPractice('done'); setPage('home'); setMount(`after${Date.now()}`); // real data again
   }, []);
-  const endTour = useCallback((finished: boolean) => {
+  const endTour = useCallback(() => {
     markSeen('tour');
-    if (finished && !tour?.only) setPractice('try');
     setDemo(null);
     setTour(null);
     setPage(tour?.only ? 'settings' : 'home');
     setMount(`after${Date.now()}`); // real data again
   }, [tour]);
-  const setupDone = (next: 'tour' | 'practice' | null) => {
+  const setupDone = (withPractice: boolean) => {
     markSeen('setup');
     setMount('setup');
-    if (next === 'tour') startTour();
-    else if (next === 'practice') startPractice();
+    if (withPractice) startPractice();
     else { markSeen('tour'); setFirst(null); }
   };
 
@@ -133,9 +131,9 @@ export default function App() {
         </main>
       </div>
       {first === 'setup' && <Welcome onDone={setupDone} onSkip={() => { markSeen('setup'); setFirst(seen('tour') ? null : 'offer'); }} />}
-      {first === 'offer' && <TourOffer onStart={() => startTour()} onPractice={startPractice} onLater={() => { markSeen('tour'); setFirst(null); }} />}
-      {practice === 'on' && <Practice fresh={empty} onEnd={endPractice} />}
-      {(practice === 'try' || practice === 'done') && <PracticeCard kind={practice} fresh={empty} onStart={startPractice} onClose={() => setPractice(null)} />}
+      {first === 'offer' && <PracticeOffer onStart={startPractice} onLater={() => { markSeen('tour'); setFirst(null); }} />}
+      {practice === 'on' && <Practice fresh={empty} show={showTourPage} onEnd={endPractice} />}
+      {practice === 'done' && <PracticeDone fresh={empty} onTour={() => { setPractice(null); startTour(); }} onClose={() => setPractice(null)} />}
       {tour && <Tour only={tour.only} show={showTourPage} onClose={endTour} />}
     </div>
   );

@@ -70,8 +70,8 @@ export default function Settings({ go, startTour, startPractice }: { go?: (page:
       <form className="card settings" onSubmit={save}>
         <Section title={t('tour.sec')} desc={t('tour.desc')} tour="set-tour">
           <div className="chips">
-            <button type="button" className="btn primary" onClick={() => startTour()}><Play size={16} />{t('tour.all')}</button>
-            <button type="button" className="btn" onClick={startPractice}><Hand size={16} />{t('prac.start')}</button>
+            <button type="button" className="btn primary" onClick={startPractice}><Hand size={16} />{t('prac.start')}</button>
+            <button type="button" className="btn" onClick={() => startTour()}><Play size={16} />{t('tour.all')}</button>
           </div>
           <div className="hint">{t('prac.setHint')}</div>
           <div className="tour-pick">
