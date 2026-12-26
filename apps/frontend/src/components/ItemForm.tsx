@@ -13,7 +13,7 @@ interface Props {
   onSaved: () => void;
 }
 
-/** Four boxes are enough to sell an item: name, price, unit, stock. The rest waits behind "More details". */
+/** Only what the shop knows by heart: name, selling and cost price, quantity, unit. The rest waits behind "More details". */
 export default function ItemForm({ product: p, onClose, onSaved }: Props) {
   const { t } = useT();
   const [name, setName] = useState(p?.name ?? '');
@@ -149,27 +149,31 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
             )}
           </div>
           <div className="field">
-            <label>{t('quick.price')}</label>
+            <label>{t('f.salePrice')}</label>
             <input className="input" type="number" min="0" step="0.01" value={sale} onChange={(e) => setSale(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>{t('f.purchasePrice')}</label>
+            <input className="input" type="number" min="0" step="0.01" value={purchase} onChange={(e) => setPurchase(e.target.value)} />
+          </div>
+          <div className="field">
+            {p ? (
+              <>
+                <label>{t('f.qty')}</label>
+                <input className="input" type="number" min={Math.min(0, p.currentStock)} step="any" value={stock} aria-label={t('f.qty')} onChange={(e) => setStock(e.target.value)} />
+                <div className="hint">{t('f.stockNote')}</div>
+              </>
+            ) : (
+              <>
+                <label>{t('f.qty')}</label>
+                <input className="input" type="number" min="0" step="any" value={opening} placeholder={t('quick.stockPh')} onChange={(e) => setOpening(e.target.value)} />
+              </>
+            )}
           </div>
           <div className="field">
             <label>{t('f.unit')}</label>
             <Picker label={t('f.unit')} value={unit} onChange={setUnit} columns={3}
               options={UNITS.map((u) => ({ value: u, label: t(`unit.${u}` as const) }))} />
-          </div>
-          <div className="field">
-            {p ? (
-              <>
-                <label>{t('f.currentStock')}</label>
-                <input className="input" type="number" min={Math.min(0, p.currentStock)} step="any" value={stock} aria-label={t('f.currentStock')} onChange={(e) => setStock(e.target.value)} />
-                <div className="hint">{t('f.stockNote')}</div>
-              </>
-            ) : (
-              <>
-                <label>{t('quick.stock')}</label>
-                <input className="input" type="number" min="0" step="any" value={opening} placeholder={t('quick.stockPh')} onChange={(e) => setOpening(e.target.value)} />
-              </>
-            )}
           </div>
           {taxed && gstField}
           {!more ? (
@@ -180,10 +184,6 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
                 <label>{t('f.category')}</label>
                 <Picker<Category | ''> label={t('f.category')} value={category} onChange={pickCategory} columns={2}
                   options={[{ value: '', label: t('cat.none') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) }))]} />
-              </div>
-              <div className="field">
-                <label>{t('f.purchasePrice')}</label>
-                <input className="input" type="number" min="0" step="0.01" value={purchase} onChange={(e) => setPurchase(e.target.value)} />
               </div>
               <div className="field">
                 <label>{t('f.hsn')}</label>
