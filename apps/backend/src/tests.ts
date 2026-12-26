@@ -8,3 +8,4 @@ import './backup.test.ts';
 import './supplier.test.ts';
 import './share.test.ts';
 import './order.test.ts';
+import './practice.test.ts';

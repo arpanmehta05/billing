@@ -295,7 +295,7 @@ export default function Billing() {
           onClose={reset}
           notice={done.negativeStock.length > 0 && <span className="bad">{t('bill.negWarn')} {done.negativeStock.join(', ')}</span>}
         >
-          <button className="btn" onClick={reset}><FilePlus2 size={16} />{t('bill.new')}</button>
+          <button className="btn" data-tour="next-bill" onClick={reset}><FilePlus2 size={16} />{t('bill.new')}</button>
         </Receipt>
       )}
     </div>
