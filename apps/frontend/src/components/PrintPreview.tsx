@@ -1,14 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { normalizeMobile } from '@bill/shared';
 import { api } from '../api/client';
 import { useT } from '../i18n';
-import { Check, Printer, FileDown, X } from 'lucide-react';
+import { Check, MessageCircle, Printer, FileDown, X } from 'lucide-react';
 
 interface Props {
   title: string;
   subtitle?: string;
   /** PDF file name, e.g. the bill number */
   pdfName: string;
+  /** mobile number of the customer / supplier: WhatsApp opens on that chat */
+  phone?: string | null;
   /** A4 page, else 80 mm roll */
   a4: boolean;
   onClose: () => void;
@@ -23,7 +26,7 @@ interface Props {
 }
 
 /** Full-screen preview with Print / Save PDF, used for bills and customer statements. */
-export default function PrintPreview({ title, subtitle, pdfName, a4, onClose, actions, notice, deps, children }: Props) {
+export default function PrintPreview({ title, subtitle, pdfName, phone, a4, onClose, actions, notice, deps, children }: Props) {
   const { t } = useT();
   const W = a4 ? 794 : 340; // A4 at 96dpi / 80mm roll
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -32,6 +35,9 @@ export default function PrintPreview({ title, subtitle, pdfName, a4, onClose, ac
   const [size, setSize] = useState({ scale: 1, h: 0 });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [sharing, setSharing] = useState(false);
+  /** asked only when there is no usable number; null = not asking */
+  const [askPhone, setAskPhone] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     const body = bodyRef.current!;
@@ -59,6 +65,24 @@ export default function PrintPreview({ title, subtitle, pdfName, a4, onClose, ac
       if (r) setMsg(`${t('bill.pdfSaved')}: ${r.path}`);
     } catch (e) { setErr((e as Error).message); }
   };
+
+  const share = async (to: string | null) => {
+    if (sharing) return;
+    setErr(''); setMsg(t('wa.making')); setAskPhone(null); setSharing(true);
+    try {
+      const r = await api<{ path: string; copied: boolean }>('print:bill', { mode: 'share', name: pdfName, format: a4 ? 'a4' : 'thermal', heightPx: size.h });
+      if (r.copied) setMsg(t(to ? 'wa.paste' : 'wa.pasteChoose'));
+      else { setMsg(''); setErr(`${t('wa.drag')} ${r.path}`); }
+      await new Promise((done) => setTimeout(done, 1500)); // time to read the line before WhatsApp covers it
+      await api('print:openWhatsapp', to);
+    } catch (e) {
+      setMsg(''); setErr(`${t('wa.failed')}: ${(e as Error).message}`);
+    } finally {
+      setSharing(false);
+    }
+  };
+  const mobile = normalizeMobile(phone);
+  const sendTo = (e: FormEvent) => { e.preventDefault(); const m = normalizeMobile(askPhone); if (m) share(m); };
 
   // keep the latest handlers for the key listener
   const act = useRef({ print, onClose });
@@ -90,10 +114,20 @@ export default function PrintPreview({ title, subtitle, pdfName, a4, onClose, ac
             </div>
             {actions}
             <button className="btn" onClick={savePdf}><FileDown size={16} />{t('bill.savePdf')}</button>
+            <button className="btn wa" disabled={sharing} onClick={() => (mobile ? share(mobile) : setAskPhone(''))}><MessageCircle size={16} />WhatsApp</button>
             <button className="btn primary" onClick={print}><Printer size={16} />{t('bill.print')} <kbd>Ctrl+P</kbd></button>
             <button className="btn icon" onClick={onClose} aria-label={t('close')} title={t('close')}><X size={18} /></button>
           </div>
         </div>
+        {askPhone !== null && (
+          <form className="preview-notes wa-ask" onSubmit={sendTo}>
+            <label htmlFor="wa-phone">{t('wa.askPhone')}</label>
+            <input id="wa-phone" className="input" type="tel" inputMode="numeric" autoFocus value={askPhone} maxLength={16} autoComplete="off"
+              onChange={(e) => setAskPhone(e.target.value)} />
+            <button className="btn wa" disabled={!normalizeMobile(askPhone)}>{t('wa.open')}</button>
+            <button type="button" className="btn" onClick={() => share(null)}>{t('wa.choose')}</button>
+          </form>
+        )}
         {(notice || msg || err) && (
           <div className="preview-notes">
             {notice}

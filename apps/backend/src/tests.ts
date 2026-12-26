@@ -6,3 +6,4 @@ import './dashboard.test.ts';
 import './gst-registration.test.ts';
 import './backup.test.ts';
 import './supplier.test.ts';
+import './share.test.ts';

@@ -519,5 +519,13 @@
   "theme.sec": "स्क्रीन का रंग",
   "theme.desc": "तुरंत बदल जाता है। छपे बिल हमेशा सफ़ेद काग़ज़ पर काले रहते हैं।",
   "theme.dark": "गहरा (Dark)",
-  "theme.light": "हल्का (Light)"
+  "theme.light": "हल्का (Light)",
+  "wa.making": "PDF बन रहा है…",
+  "wa.paste": "WhatsApp खुल रहा है। नाम देख लें, Ctrl+V दबाएँ, फिर Enter।",
+  "wa.pasteChoose": "WhatsApp खुल रहा है। चैट चुनें, Ctrl+V दबाएँ, फिर Enter।",
+  "wa.drag": "PDF कॉपी नहीं हुआ। इस फ़ाइल को खुद चैट में डालें:",
+  "wa.failed": "WhatsApp नहीं खुला",
+  "wa.askPhone": "मोबाइल नंबर",
+  "wa.open": "चैट खोलें",
+  "wa.choose": "WhatsApp में चैट चुनें"
 }

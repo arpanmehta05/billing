@@ -149,7 +149,7 @@ export default function SupplierKhata({ supplierId, onClose, onChanged }: { supp
       {paying && s && <SupplierPaymentForm supplier={s} onClose={() => setPaying(false)} onSaved={() => { setPaying(false); changed(); }} />}
       {printing && ledger && shop && (
         <PrintPreview title={t('sup.statement')} subtitle={ledger.supplier.name} a4 deps={ledger}
-          pdfName={`${ledger.supplier.name} statement ${todayIso()}`} onClose={() => setPrinting(false)}>
+          pdfName={`${ledger.supplier.name} statement ${todayIso()}`} phone={ledger.supplier.phone} onClose={() => setPrinting(false)}>
           <SupplierStatement ledger={ledger} shop={shop} describe={describe} />
         </PrintPreview>
       )}

@@ -84,7 +84,7 @@ function Thermal({ bill, shop }: { bill: Bill; shop: ShopSettings }) {
 export default function Receipt({ bill, shop, onClose, children, notice }: Props) {
   const a4 = shop.printFormat === 'a4';
   return (
-    <PrintPreview title={bill.billNo} subtitle={bill.customerName ?? ''} pdfName={bill.billNo} a4={a4}
+    <PrintPreview title={bill.billNo} subtitle={bill.customerName ?? ''} pdfName={bill.billNo} phone={bill.customerPhone} a4={a4}
       onClose={onClose} notice={notice} actions={children} deps={bill}>
       {a4 ? <Invoice bill={bill} shop={shop} /> : <Thermal bill={bill} shop={shop} />}
     </PrintPreview>
