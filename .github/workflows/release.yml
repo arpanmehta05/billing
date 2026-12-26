@@ -1,0 +1,97 @@
+# "Publish release" button: GitHub > Actions > Publish release > Run workflow.
+# Builds the Windows installer, installs and opens it on a real Windows machine, then publishes it as the
+# newest release. Shop laptops update themselves from it. Version = "version" in apps/backend/package.json.
+name: Publish release
+
+on:
+  workflow_dispatch:
+  # changing this file only tests the build; nothing is published
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the version is new
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./apps/backend/package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && gh release view "v$v" > /dev/null 2>&1; then
+            echo "::error::Version $v is already released. Raise \"version\" in apps/backend/package.json first."
+            exit 1
+          fi
+
+      - run: npm ci
+      - name: Get better-sqlite3 for Electron
+        working-directory: node_modules/better-sqlite3
+        run: npx --no-install prebuild-install -r electron -t "$(node -p "require('electron/package.json').version")" --arch x64 --platform win32
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+
+      - name: Install it and open the app
+        shell: pwsh
+        run: |
+          $setup = Get-Item "release/BillSarthi-Setup-${{ steps.v.outputs.version }}.exe"
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\billsarthi\BillSarthi.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { throw "The app closed by itself (exit code $($p.ExitCode))" }
+          if (-not (Test-Path "$env:APPDATA\BillSarthi\billapp.db")) { throw 'The app did not create its database' }
+          $w = (Get-Process BillSarthi | Where-Object MainWindowTitle).MainWindowTitle
+          Write-Host "Installed and running. Window: $w. Version: $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Stop-Process -Name BillSarthi -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          if-no-files-found: error
+          path: |
+            release/BillSarthi-Setup-*.exe
+            release/BillSarthi-Setup-*.exe.blockmap
+            release/latest.yml
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+      - name: Publish on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          notes="docs/release-notes/$V.md"
+          [ -f "$notes" ] || { notes=notes.md; echo "BillSarthi $V. Installed copies update by themselves when the laptop is online. All existing data is kept." > "$notes"; }
+          gh release create "v$V" installer/* --target "$GITHUB_SHA" --title "BillSarthi $V" --notes-file "$notes" --latest
