@@ -34,6 +34,7 @@ const HEADERS: Record<string, string[]> = {
   stock: ['opening stock', 'stock', 'qty', 'quantity', 'current stock'],
   min: ['low stock alert', 'min stock', 'minimum stock', 'reorder level', 'min'],
   aliases: ['other names', 'aliases', 'alias', 'local name'],
+  itemNo: ['item no'],
   expiry: ['expiry', 'expiry date', 'exp', 'exp date', 'expires', 'best before'],
 };
 
@@ -75,6 +76,7 @@ const num = (s: string) => {
 
 interface Row {
   rowNo: number;
+  itemNo?: number;
   input?: ProductInput;
   error?: string;
   note?: string;
@@ -123,13 +125,14 @@ function toRows(cells: string[][], catName: (c: Category) => string[]): { rows: 
 
     const expiryDate = parseShopDate(get('expiry'));
     if (get('expiry') && !expiryDate) return { rowNo, error: `Expiry "${get('expiry')}" is not a date (use 31/03/2027 or 03/2027)` };
-    const stock = num(get('stock')) ?? 0;
+    const stock = num(get('stock')) ?? undefined; // blank = not known
     const min = num(get('min')) ?? 5;
-    if (!Number.isFinite(stock) || stock < 0) return { rowNo, error: 'Opening stock is not a number' };
+    if (stock !== undefined && (!Number.isFinite(stock) || stock < 0)) return { rowNo, error: 'Opening stock is not a number' };
     if (!Number.isFinite(min) || min < 0) return { rowNo, error: 'Low stock alert is not a number' };
 
     return {
       rowNo,
+      itemNo: num(get('itemNo')) || undefined,
       note: notes.join('; ') || undefined,
       input: {
         name, size: get('size') || null, category, expiryDate, unit, hsn, aliases: get('aliases') || null,
@@ -176,7 +179,7 @@ export default function ImportItems({ onClose, onDone }: Props) {
   const run = async () => {
     setBusy(true);
     try {
-      setResult(await api<ProductImportResult>('product:import', good.map((r) => ({ rowNo: r.rowNo, input: r.input }))));
+      setResult(await api<ProductImportResult>('product:import', good.map((r) => ({ rowNo: r.rowNo, itemNo: r.itemNo, input: r.input }))));
       setRows([]);
     } catch (e) {
       setError((e as Error).message);
@@ -185,7 +188,7 @@ export default function ImportItems({ onClose, onDone }: Props) {
     }
   };
 
-  const close = () => (result?.added ? onDone() : onClose());
+  const close = () => (result?.added || result?.updated ? onDone() : onClose());
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -206,6 +209,7 @@ export default function ImportItems({ onClose, onDone }: Props) {
           {result && (
             <div className="imp-result">
               <div className="ok-text"><CheckCircle2 size={16} /> {t('imp.added')}: {result.added}</div>
+              {result.updated > 0 && <div className="ok-text"><CheckCircle2 size={16} /> {t('imp.updated')}: {result.updated}</div>}
               {result.skipped.length > 0 && (
                 <>
                   <div className="bad-text"><TriangleAlert size={16} /> {t('imp.skipped')}: {result.skipped.length}</div>
@@ -240,7 +244,7 @@ export default function ImportItems({ onClose, onDone }: Props) {
                             <td className="muted">{r.input.unit}</td>
                             <td className="num">{(r.input.salePricePaise / 100).toFixed(2)}</td>
                             <td className="num">{r.input.gstRate}%</td>
-                            <td className="num">{r.input.openingStock}</td>
+                            <td className="num">{r.input.openingStock ?? '—'}</td>
                             <td className="hint">{r.note ?? 'OK'}</td>
                           </>
                         ) : (

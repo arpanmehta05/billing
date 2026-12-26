@@ -26,6 +26,7 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
   const [gst, setGst] = useState<GstRate>(p?.gstRate ?? 0);
   const [minStock, setMinStock] = useState(String(p?.minStockAlert ?? 5));
   const [opening, setOpening] = useState('0');
+  const [stock, setStock] = useState(String(p?.currentStock ?? 0));
   const [aliases, setAliases] = useState(p?.aliases ?? '');
   const [expiry, setExpiry] = useState(p?.expiryDate ?? '');
   const [similar, setSimilar] = useState<Product[]>([]);
@@ -71,6 +72,8 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
       purchasePricePaise: toPaise(purchase || 0),
       minStockAlert: Number(minStock),
       openingStock: Number(opening),
+      // only when it was really changed: a bill made meanwhile must not be undone by saving an old number
+      ...(p && stock.trim() !== '' && Number(stock) !== p.currentStock && { countedStock: Number(stock) }),
     };
     setBusy(true);
     try {
@@ -163,7 +166,7 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
             {p ? (
               <>
                 <label>{t('f.currentStock')}</label>
-                <div className="input muted">{p.currentStock}</div>
+                <input className="input" type="number" min={Math.min(0, p.currentStock)} step="any" value={stock} aria-label={t('f.currentStock')} onChange={(e) => setStock(e.target.value)} />
                 <div className="hint">{t('f.stockNote')}</div>
               </>
             ) : (

@@ -29,7 +29,7 @@
   "f.minStock": "Low stock alert at",
   "f.openingStock": "Opening stock",
   "f.currentStock": "Current stock",
-  "f.stockNote": "Change stock via purchase entry so every change is logged.",
+  "f.stockNote": "Counted the shop? Type the correct number here.",
   "edit": "Edit",
   "delete": "Delete",
   "save": "Save",
@@ -239,9 +239,9 @@
   "unit.coil": "coil",
   "unit.set": "set",
   "unit.pair": "pair",
-  "imp.button": "Import CSV",
+  "imp.button": "Import list",
   "imp.title": "Import items from a CSV file",
-  "imp.help": "Columns: Name, Size, Category, Unit, Sale price, Purchase price, GST %, HSN, Opening stock, Low stock alert, Other names, Expiry. Only Name and Sale price are required. From Excel: File > Save As > CSV UTF-8.",
+  "imp.help": "Columns: Name, Size, Category, Unit, Sale price, Purchase price, GST %, HSN, Opening stock, Low stock alert, Other names, Expiry. Only Name and Sale price are required. From Excel: File > Save As > CSV UTF-8. Items already in the app get the stock from the file.",
   "imp.choose": "Choose CSV file",
   "imp.sample": "Download sample",
   "imp.excel": "This is an Excel file. In Excel use File > Save As > CSV UTF-8, then choose that file.",
@@ -511,5 +511,7 @@
   "dash.gotMoney": "Payment mila",
   "dash.gotMoneyHint": "Customer pays back udhaar",
   "dash.gotStock": "Stock came in",
-  "dash.gotStockHint": "Goods from a supplier"
+  "dash.gotStockHint": "Goods from a supplier",
+  "items.download": "Download item list",
+  "imp.updated": "Stock updated for items already in the app"
 }

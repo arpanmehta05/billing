@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CATEGORIES, formatINR } from '@bill/shared';
 import type { Category, Product, ProductListResult } from '@bill/shared';
 import { api } from '../api/client';
-import { Pencil, Plus, Trash2, TriangleAlert, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning } from 'lucide-react';
+import { Pencil, Plus, Trash2, TriangleAlert, Download, ChevronLeft, ChevronRight, FileUp, CalendarClock, FileWarning } from 'lucide-react';
 import { useT } from '../i18n';
 import ItemForm from '../components/ItemForm';
 import ImportItems from '../components/ImportItems';
@@ -43,6 +43,12 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
     load();
   };
 
+  const download = () => api<string>('product:exportCsv').then((csv) => {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    Object.assign(document.createElement('a'), { href: url, download: `items_${new Date().toLocaleDateString('sv-SE')}.csv` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }).catch((e: Error) => setError(e.message));
+
   const pages = Math.max(1, Math.ceil(data.total / LIMIT));
 
   return (
@@ -71,6 +77,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
           <FileWarning size={14} />{t('gst.filter')}
         </button>
         <button className="btn link" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
+        <button className="btn link" onClick={download}><Download size={16} />{t('items.download')}</button>
       </div>
 
       {error && <div className="error">{error}</div>}

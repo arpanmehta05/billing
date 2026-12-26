@@ -50,7 +50,7 @@ export interface Product {
   soldCount: number;
 }
 
-/** openingStock only honoured on create; stock changes later go through stock_logs. */
+/** openingStock is for create and import, countedStock for update. Every stock change goes through stock_logs. */
 export interface ProductInput {
   name: string;
   barcode?: string | null;
@@ -61,6 +61,8 @@ export interface ProductInput {
   minStockAlert: number;
   gstRate: GstRate;
   openingStock?: number;
+  /** edit form: what is really in the shop now; left out = stock not touched */
+  countedStock?: number;
   aliases?: string | null;
   size?: string | null;
   category?: Category | null;
@@ -70,6 +72,8 @@ export interface ProductInput {
 /** CSV import result: rows are numbered as in the file (header = row 1) */
 export interface ProductImportResult {
   added: number;
+  /** already in Items: their stock was set to the number in the file */
+  updated: number;
   skipped: { row: number; name: string; reason: string }[];
 }
 

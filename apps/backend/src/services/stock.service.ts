@@ -16,6 +16,12 @@ export function createStockService(db: Db) {
       return (db.prepare('SELECT current_stock AS s FROM products WHERE id = ?').get(productId) as { s: number }).s;
     },
 
+    /** What is really in the shop, counted by hand: stock becomes exactly this, and is tracked from now on. */
+    setCount(productId: number, count: number): void {
+      const { s } = db.prepare('SELECT current_stock AS s FROM products WHERE id = ?').get(productId) as { s: number };
+      this.applyDelta(productId, Math.round((count - s) * 1000) / 1000, 'Count');
+    },
+
     /** Sold on a bill. An item added on the spot, stock never entered, stays at 0 instead of going below. Returns new stock level. */
     sell(productId: number, qty: number, billId: number): number {
       return this.applyDelta(productId, isCounted(productId) ? -qty : 0, 'Sale', billId);
