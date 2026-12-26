@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from './db/connection.ts';
+import { MIGRATIONS } from './db/migrate.ts';
+import { createPurchaseService } from './services/purchase.service.ts';
 import { createBillingService, fyOf } from './services/billing.service.ts';
 import { createProductService } from './services/product.service.ts';
 import { createSettingsService } from './services/settings.service.ts';
@@ -209,4 +211,50 @@ test('special rate on a bill line: saved on the bill, item price unchanged', () 
   assert.equal(b.items[0].pricePaise, 4200);
   assert.equal(products.list().rows[0].salePricePaise, 5000);
   assert.throws(() => billing.createBill({ items: [{ productId: a.id, qty: 1, pricePaise: -1 }], paymentMode: 'cash' }), /Invalid rate/);
+});
+
+test('item added on the spot (stock never entered): stays at 0 when sold or cancelled, no warning; counts once stock comes in', () => {
+  const { db, billing, mk, stockOf } = setup();
+  const a = mk('Steel Sink', { openingStock: 0 });
+  const sell = (qty: number) => billing.createBill({ items: [{ productId: a.id, qty }], paymentMode: 'cash' });
+  const b1 = sell(3);
+  assert.deepEqual(b1.negativeStock, []);
+  assert.equal(stockOf(a.id), 0);
+  assert.equal(sell(2).items[0].qty, 2);
+  assert.equal(stockOf(a.id), 0);
+
+  const purchases = createPurchaseService(db, createSettingsService(db), createStockService(db));
+  purchases.create({ supplierName: 'S', invoiceDate: '2026-01-05', items: [{ productId: a.id, qty: 10, costPaise: 100 }] });
+  assert.equal(stockOf(a.id), 10); // the earlier sales don't eat into it
+  billing.cancelBill(b1.id);
+  assert.equal(stockOf(a.id), 10); // that bill took nothing out, so nothing comes back
+  const b3 = sell(4);
+  assert.equal(stockOf(a.id), 6);
+  billing.cancelBill(b3.id);
+  assert.equal(stockOf(a.id), 10);
+});
+
+test('cancel: the same item on two lines comes back once each', () => {
+  const { billing, mk, stockOf } = setup();
+  const a = mk('Tap');
+  const b = billing.createBill({ items: [{ productId: a.id, qty: 2 }, { productId: a.id, qty: 3 }], paymentMode: 'cash' });
+  assert.equal(stockOf(a.id), 5);
+  billing.cancelBill(b.id);
+  assert.equal(stockOf(a.id), 10);
+});
+
+test('migration: never-counted items below zero go to 0; counted ones keep their number', () => {
+  const { db, billing, mk, stockOf } = setup();
+  const loose = mk('Loose', { openingStock: 0 });
+  const counted = mk('Counted', { openingStock: 1 });
+  const b = billing.createBill({ items: [{ productId: loose.id, qty: 3 }, { productId: counted.id, qty: 3 }], paymentMode: 'cash' });
+  // as an older version left it
+  db.prepare('UPDATE products SET current_stock = -3 WHERE id = ?').run(loose.id);
+  db.prepare("UPDATE stock_logs SET change_qty = -3 WHERE product_id = ? AND reason = 'Sale'").run(loose.id);
+  db.exec(MIGRATIONS[13]);
+  assert.equal(stockOf(loose.id), 0);
+  assert.equal(stockOf(counted.id), -2);
+  billing.cancelBill(b.id);
+  assert.equal(stockOf(loose.id), 0);
+  assert.equal(stockOf(counted.id), 1);
 });
