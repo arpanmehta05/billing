@@ -7,6 +7,7 @@ import { useT } from '../i18n';
 import ItemForm from '../components/ItemForm';
 import ImportItems from '../components/ImportItems';
 import ExpiryTag from '../components/ExpiryTag';
+import Picker from '../components/Picker';
 
 const LIMIT = 25;
 
@@ -57,12 +58,9 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
         <button className="btn primary" onClick={() => setEditing('new')}><Plus size={18} strokeWidth={2.5} />{t('items.add')}</button>
         <input className="input" placeholder={t('items.search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-        <select className="select cat-filter" value={category} aria-label={t('f.category')}
-          onChange={(e) => { setCategory(e.target.value as Category | 'none' | ''); setPage(1); }}>
-          <option value="">{t('cat.all')}</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{t(`cat.${c}` as const)}</option>)}
-          <option value="none">{t('cat.none')}</option>
-        </select>
+        <Picker<Category | 'none' | ''> className="cat-filter" label={t('f.category')} value={category} columns={2}
+          onChange={(c) => { setCategory(c); setPage(1); }}
+          options={[{ value: '', label: t('cat.all') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) })), { value: 'none', label: t('cat.none') }]} />
         <button className={`chip${lowOnly ? ' on' : ''}`} onClick={() => { setLowOnly(!lowOnly); setPage(1); }}>
           <TriangleAlert size={14} />{t('items.lowOnly')}
         </button>

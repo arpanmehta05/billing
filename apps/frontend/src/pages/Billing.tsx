@@ -44,8 +44,6 @@ export default function Billing() {
   const [pay, setPay] = useState<PaymentMode>('cash');
   const [billDisc, setBillDisc] = useState('');
   const [showGst, setShowGst] = useState(false);
-  /** discount boxes stay out of the way until asked for */
-  const [showDisc, setShowDisc] = useState(false);
   /** typed text of an item that isn't in Items yet: the quick "new item" boxes are open */
   const [newItem, setNewItem] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -122,7 +120,7 @@ export default function Billing() {
   };
 
   const reset = () => {
-    setCart([]); setName(''); setPhone(''); setPicked(null); setAddress(''); setGstin(''); setState(''); setPay('cash'); setBillDisc(''); setShowGst(false); setShowDisc(false); setNewItem(null); setDone(null); setError('');
+    setCart([]); setName(''); setPhone(''); setPicked(null); setAddress(''); setGstin(''); setState(''); setPay('cash'); setBillDisc(''); setShowGst(false); setNewItem(null); setDone(null); setError('');
     focusSearch();
   };
 
@@ -149,11 +147,11 @@ export default function Billing() {
           )}
 
           {(cart.length > 0 || newItem === null) && <div className="card">
-            {cart.length > 0 && <table className={`cart${showDisc ? ' with-disc' : ''}`}>
+            {cart.length > 0 && <table className="cart">
               <thead>
                 <tr>
                   <th>{t('col.name')}</th><th className="num">{t('col.rate')}</th>
-                  <th className="num">{t('col.qty')}</th>{showDisc && <th className="num">{t('col.disc')}</th>}
+                  <th className="num">{t('col.qty')}</th><th className="num">{t('col.disc')}</th>
                   <th className="num">{t('col.amount')}</th><th />
                 </tr>
               </thead>
@@ -177,11 +175,11 @@ export default function Billing() {
                       <button type="button" aria-label={t('bill.more')} onClick={() => setQty(i, l.qty + 1)}><Plus size={16} /></button>
                       </div>
                     </td>
-                    {showDisc && <td className="num">
+                    <td className="num">
                       <input className="input qty disc" type="number" min="0" max="100" step="any" value={l.disc || ''} placeholder="0"
                         aria-label={t('col.disc')}
                         onChange={(e) => setCart(cart.map((x, j) => (j === i ? { ...x, disc: pct(e.target.value) } : x)))} />
-                    </td>}
+                    </td>
                     <td className="num">
                       {totals ? formatINR(totals.lines[i].totalPaise) : ''}
                       {priced[i].discountPaise > 0 && <div className="hint ok-text">-{formatINR(priced[i].discountPaise)}</div>}
@@ -248,17 +246,14 @@ export default function Billing() {
               })}
             </div>
           </div>
-          {!showDisc && (
-            <button type="button" className="btn link more" onClick={() => setShowDisc(true)}><BadgePercent size={16} />{t('bill.giveDiscount')}</button>
-          )}
-          {showDisc && <div className="field disc-row">
+          <div className="field disc-row">
             <label htmlFor="bill-disc"><BadgePercent size={15} />{t('bill.discount')}</label>
             <div className="disc-input">
               <input id="bill-disc" className="input" type="number" min="0" max="100" step="any" placeholder="0"
                 value={billDisc} onChange={(e) => setBillDisc(e.target.value)} />
               <span>%</span>
             </div>
-          </div>}
+          </div>
           <hr />
           {discountTotal > 0 && (
             <div className="r-row ok-text"><span>{t('bill.discountGiven')}</span><span>-{formatINR(discountTotal)}</span></div>

@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { Save, TriangleAlert, CopyPlus, CheckCircle2 } from 'lucide-react';
 import { useT } from '../i18n';
 import ExpiryTag from './ExpiryTag';
+import Picker from './Picker';
 
 interface Props {
   product?: Product;
@@ -123,16 +124,13 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
           </div>
           <div className="field">
             <label>{t('f.category')}</label>
-            <select className="select" value={category} onChange={(e) => pickCategory(e.target.value as Category | '')}>
-              <option value="">{t('cat.none')}</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{t(`cat.${c}` as const)}</option>)}
-            </select>
+            <Picker<Category | ''> label={t('f.category')} value={category} onChange={pickCategory} columns={2}
+              options={[{ value: '', label: t('cat.none') }, ...CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}` as const) }))]} />
           </div>
           <div className="field">
             <label>{t('f.unit')}</label>
-            <select className="select" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
-              {UNITS.map((u) => <option key={u} value={u}>{t(`unit.${u}` as const)}</option>)}
-            </select>
+            <Picker label={t('f.unit')} value={unit} onChange={setUnit} columns={3}
+              options={UNITS.map((u) => ({ value: u, label: t(`unit.${u}` as const) }))} />
           </div>
           <div className="field full">
             <label>{t('f.aliases')}</label>
@@ -153,9 +151,8 @@ export default function ItemForm({ product: p, onClose, onSaved }: Props) {
           </div>
           <div className="field">
             <label>{t('f.gst')}</label>
-            <select className="select" value={gst} onChange={(e) => setGst(Number(e.target.value) as GstRate)}>
-              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            <Picker label={t('f.gst')} value={gst} onChange={setGst} columns={4}
+              options={GST_RATES.map((r) => ({ value: r, label: `${r}%` }))} />
           </div>
           {usingSuggestion && <div className="hint full">{t('f.suggestedTax')}</div>}
           <div className="field">

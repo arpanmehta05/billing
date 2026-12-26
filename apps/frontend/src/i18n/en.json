@@ -495,7 +495,6 @@
   "bill.step1": "Type the item name above and press Enter. If it is a new item, just type its price.",
   "bill.step2": "Set the quantity. Add more items the same way.",
   "bill.step3": "Press Save bill, then print it.",
-  "bill.giveDiscount": "Give discount",
   "bill.less": "One less",
   "bill.more": "One more",
   "quick.row": "Add \"{n}\" as a new item",

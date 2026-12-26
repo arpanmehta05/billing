@@ -4,6 +4,7 @@ import type { GstRate, Product, ProductInput, Unit } from '@bill/shared';
 import { Check, X } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
+import Picker from './Picker';
 
 interface Props {
   /** what was typed in the search box: becomes the item name (or the barcode, if it is a long number) */
@@ -86,18 +87,16 @@ export default function QuickItem({ typed, askGst, onAdded, onClose }: Props) {
         </div>
         <div className="field">
           <label htmlFor="q-unit">{t('f.unit')}</label>
-          <select id="q-unit" className="select" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
-            {UNITS.map((u) => <option key={u} value={u}>{t(`unit.${u}` as const)}</option>)}
-          </select>
+          <Picker id="q-unit" value={unit} onChange={setUnit} columns={3}
+            options={UNITS.map((u) => ({ value: u, label: t(`unit.${u}` as const) }))} />
         </div>
       </div>
       <div className="quick-row quick-end">
         {askGst && (
           <div className="field">
             <label htmlFor="q-gst">{t('f.gst')}</label>
-            <select id="q-gst" className="select" value={gst} onChange={(e) => setGst(Number(e.target.value) as GstRate)}>
-              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            <Picker id="q-gst" value={gst} onChange={setGst} columns={4}
+              options={GST_RATES.map((r) => ({ value: r, label: `${r}%` }))} />
           </div>
         )}
         <div className="field">
