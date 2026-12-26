@@ -13,9 +13,10 @@ import m011 from './migrations/011_customers_udhaar.sql';
 import m012 from './migrations/012_gst_registration.sql';
 import m013 from './migrations/013_suppliers.sql';
 import m014 from './migrations/014_uncounted_stock.sql';
+import m015 from './migrations/015_order_list.sql';
 
 // Append new migrations to the end. PRAGMA user_version tracks how many ran.
-export const MIGRATIONS = [m001, m002, m003, m004, m005, m006, m007, m008, m009, m010, m011, m012, m013, m014];
+export const MIGRATIONS = [m001, m002, m003, m004, m005, m006, m007, m008, m009, m010, m011, m012, m013, m014, m015];
 
 /** beforeMigrate runs once, only when an existing database is about to be changed (an app update) */
 export function migrate(db: Database.Database, beforeMigrate?: (db: Database.Database) => void): void {

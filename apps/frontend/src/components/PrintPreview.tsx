@@ -74,7 +74,7 @@ export default function PrintPreview({ title, subtitle, pdfName, phone, a4, onCl
       if (r.copied) setMsg(t(to ? 'wa.paste' : 'wa.pasteChoose'));
       else { setMsg(''); setErr(`${t('wa.drag')} ${r.path}`); }
       await new Promise((done) => setTimeout(done, 1500)); // time to read the line before WhatsApp covers it
-      await api('print:openWhatsapp', to);
+      await api('print:openWhatsapp', { phone: to });
     } catch (e) {
       setMsg(''); setErr(`${t('wa.failed')}: ${(e as Error).message}`);
     } finally {

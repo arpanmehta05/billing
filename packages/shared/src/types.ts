@@ -355,6 +355,24 @@ export interface PurchaseListResult {
   total: number;
 }
 
+// ---- order list ----
+export interface OrderItem {
+  id: number;
+  /** null: typed by hand, not in Items */
+  productId: number | null;
+  name: string;
+  unit: string;
+  /** null: how much is not decided */
+  qty: number | null;
+  currentStock: number | null;
+}
+
+export interface OrderList {
+  items: OrderItem[];
+  /** running low and not on the list yet; qty = suggested amount */
+  low: { productId: number; name: string; unit: string; currentStock: number; qty: number }[];
+}
+
 // ---- reports ----
 export interface GstRow {
   gstRate: number;
@@ -461,7 +479,8 @@ export interface PaymentInput {
 
 /** one line of a customer's khata, oldest first */
 export interface LedgerEntry {
-  kind: 'opening' | 'bill' | 'payment' | 'purchase';
+  /** 'goods': taken from a supplier on credit, amount only */
+  kind: 'opening' | 'bill' | 'payment' | 'purchase' | 'goods';
   /** bill id or payment id (0 for opening) */
   id: number;
   date: string;
@@ -521,6 +540,14 @@ export interface SupplierPaymentInput {
   mode: ReceiptMode;
   /** YYYY-MM-DD, defaults to today */
   paidOn?: string | null;
+  note?: string | null;
+}
+
+export interface SupplierGoodsInput {
+  supplierId: number;
+  amountPaise: number;
+  /** YYYY-MM-DD, defaults to today */
+  takenOn?: string | null;
   note?: string | null;
 }
 

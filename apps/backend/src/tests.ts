@@ -7,3 +7,4 @@ import './gst-registration.test.ts';
 import './backup.test.ts';
 import './supplier.test.ts';
 import './share.test.ts';
+import './order.test.ts';

@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatINR } from '@bill/shared';
 import type { Purchase, PurchaseListResult, ShopSettings } from '@bill/shared';
 import { api } from '../api/client';
-import { Eye, Plus } from 'lucide-react';
+import { ArrowLeft, Eye, Plus } from 'lucide-react';
 import { useT } from '../i18n';
 import PurchaseForm from '../components/PurchaseForm';
 
 const today = () => new Date().toLocaleDateString('sv-SE');
 const monthStart = () => today().slice(0, 8) + '01';
 
-export default function Purchases() {
+/** full purchase bills with items, cost and GST: for shops that claim input credit. Everyday use is the order list. */
+export default function Purchases({ onBack }: { onBack: () => void }) {
   const { t } = useT();
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
@@ -32,6 +33,7 @@ export default function Purchases() {
 
   return (
     <div className="page">
+      <button className="btn link back" onClick={onBack}><ArrowLeft size={16} />{t('ord.title')}</button>
       <div className="page-head">
         <div><h1>{t('pur.title')}</h1><p>{t('pur.subtitle')}</p></div>
       </div>

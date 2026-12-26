@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatINR, formatShopDate, itemLabel, todayIso } from '@bill/shared';
 import type { Bill, Dashboard as Data, ShopSettings } from '@bill/shared';
-import { AlertTriangle, ArrowRight, Banknote, CalendarClock, HandCoins, Package, ReceiptText, RefreshCw, Smartphone, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Banknote, CalendarClock, HandCoins, Package, ReceiptText, RefreshCw, Smartphone, ClipboardList } from 'lucide-react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import Receipt from '../components/Receipt';
-import PurchaseForm from '../components/PurchaseForm';
 
 type Go = (page: 'billing' | 'bills' | 'udhaar' | 'items' | 'purchases' | 'suppliers', filter?: 'expiring') => void;
 
@@ -15,7 +14,6 @@ export default function Dashboard({ go }: { go: Go }) {
   const [d, setD] = useState<Data | null>(null);
   const [shop, setShop] = useState<ShopSettings | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
-  const [ordering, setOrdering] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
@@ -50,7 +48,7 @@ export default function Dashboard({ go }: { go: Go }) {
       <div className="tasks">
         <button className="task lead" onClick={() => go('billing')}><ReceiptText size={26} /><span><b>{t('dash.newBill')}</b><small>{t('dash.newBillHint')}</small></span></button>
         <button className="task" onClick={() => go('udhaar')}><HandCoins size={26} /><span><b>{t('dash.gotMoney')}</b><small>{t('dash.gotMoneyHint')}</small></span></button>
-        <button className="task" onClick={() => go('purchases')}><Truck size={26} /><span><b>{t('dash.gotStock')}</b><small>{t('dash.gotStockHint')}</small></span></button>
+        <button className="task" onClick={() => go('purchases')}><ClipboardList size={26} /><span><b>{t('dash.gotStock')}</b><small>{t('dash.gotStockHint')}</small></span></button>
       </div>
 
       <div className="kpis">
@@ -126,8 +124,8 @@ export default function Dashboard({ go }: { go: Go }) {
             ))}
             {d.lowStock.rows.length === 0 && <li className="muted">{t('dash.stockOk')}</li>}
           </ul>
-          {d.lowStock.rows.length > 0 && shop && (
-            <button className="btn dash-order" onClick={() => setOrdering(true)}><Truck size={16} />{t('dash.orderThese')}</button>
+          {d.lowStock.rows.length > 0 && (
+            <button className="btn dash-order" onClick={() => go('purchases')}><ClipboardList size={16} />{t('dash.orderThese')}</button>
           )}
         </section>
 
@@ -163,9 +161,6 @@ export default function Dashboard({ go }: { go: Go }) {
       </section>
 
       {bill && shop && <Receipt bill={bill} shop={shop} onClose={() => setBill(null)} />}
-      {ordering && shop && (
-        <PurchaseForm shop={shop} initial={d.lowStock.rows} onClose={() => setOrdering(false)} onSaved={() => { setOrdering(false); load(); }} />
-      )}
     </div>
   );
 }

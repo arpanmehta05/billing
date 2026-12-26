@@ -10,6 +10,9 @@ interface Props {
   onPick: (p: Product) => void;
   /** offers "add as a new item" when what was typed isn't in the list (billing) */
   onCreate?: (typed: string) => void;
+  /** wording of that last row; default: new item on a bill */
+  createText?: string;
+  createHint?: string;
   placeholder: string;
   inputRef?: Ref<HTMLInputElement>;
   /** big billing-style box with a search icon */
@@ -28,7 +31,7 @@ const LIMIT = 8;
  * Type any words in any order (local words like "kohni" work), Arrow Up/Down to move, Enter to add, Esc to close.
  * An exact barcode still adds straight away for shops that do have barcodes.
  */
-export default function ItemSearch({ onPick, onCreate, placeholder, inputRef, big, popular, price = 'sale', autoFocus }: Props) {
+export default function ItemSearch({ onPick, onCreate, createText, createHint, placeholder, inputRef, big, popular, price = 'sale', autoFocus }: Props) {
   const { t } = useT();
   const listId = useId();
   const [q, setQ] = useState('');
@@ -131,8 +134,8 @@ export default function ItemSearch({ onPick, onCreate, placeholder, inputRef, bi
               onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(hits.length)} onClick={() => create(q)}>
               <Plus size={20} />
               <span className="hit-main">
-                <span className="hit-name">{t('quick.row').replace('{n}', () => q.trim())}</span>
-                <span className="hit-alias">{t('quick.rowHint')}</span>
+                <span className="hit-name">{(createText ?? t('quick.row')).replace('{n}', () => q.trim())}</span>
+                <span className="hit-alias">{createHint ?? t('quick.rowHint')}</span>
               </span>
             </button>
           )}
