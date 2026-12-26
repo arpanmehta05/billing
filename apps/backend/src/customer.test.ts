@@ -98,3 +98,28 @@ test('customers: mobile must be unique and valid; sort by balance', () => {
   assert.deepEqual(customers.list({ dueOnly: true, sort: 'balance' }).rows.map((r) => r.name), ['Big', 'Small']);
   assert.equal(customers.list({ dueOnly: true }).dueCount, 2);
 });
+
+test('khata shows what was in each udhaar bill, and the lines add up to the bill total', () => {
+  const { db, billing, customers, sell, item } = setup();
+  const settings = createSettingsService(db);
+  const tap = createProductService(db).create({ name: 'Tap', unit: 'pcs', salePricePaise: 9999, purchasePricePaise: 5000, minStockAlert: 0, gstRate: 18, openingStock: 10 });
+  const id = sell(2, RAMESH).customerId!;
+  sell(1, { ...RAMESH, paymentMode: 'cash' }); // a cash bill is not in the khata
+  const mixed = [{ productId: item.id, qty: 1.5, discountPct: 10 }, { productId: tap.id, qty: 3 }];
+  billing.createBill({ items: mixed, paymentMode: 'credit', billDiscountPct: 5, ...RAMESH });
+  settings.update({ ...settings.get(), scheme: 'regular', gstin: '27AAPFU0939F1ZV', priceInclusive: false });
+  billing.createBill({ items: mixed, paymentMode: 'credit', ...RAMESH });
+  customers.addPayment({ customerId: id, amountPaise: 100, mode: 'cash' });
+
+  const e = customers.ledger(id).entries;
+  assert.deepEqual(e.map((x) => x.bill?.items.length), [1, 2, 2, undefined]);
+  assert.deepEqual(e[0].bill, { items: [{ name: 'Cement', qty: 2, unit: 'bag', pricePaise: 40000, amountPaise: 80000 }], discountPaise: 0, taxPaise: 0, roundOffPaise: 0 });
+  for (const x of e.slice(0, 3)) {
+    const b = x.bill!;
+    assert.equal(b.items.reduce((s, i) => s + i.amountPaise, 0) - b.discountPaise + b.taxPaise + b.roundOffPaise, x.debitPaise);
+  }
+  assert.equal(e[1].bill!.taxPaise, 0); // prices include GST: nothing added on top
+  const last = billing.get(e[2].id);
+  assert.equal(e[2].bill!.taxPaise, last.cgstPaise + last.sgstPaise);
+  assert.ok(e[2].bill!.taxPaise > 0);
+});

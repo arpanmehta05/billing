@@ -548,5 +548,12 @@
   "sup.goodsLine": "सामान लिया",
   "sup.goodsNotePh": "जैसे बिल नं. 245",
   "sup.moreEntry": "तारीख़ बदलें या नोट लिखें",
-  "sup.more": "और जानकारी (GSTIN, नोट)"
+  "sup.more": "और जानकारी (GSTIN, नोट)",
+  "udhar.items": "आइटम",
+  "udhar.gstAdded": "GST",
+  "udhar.askItems": "स्टेटमेंट में आइटम भी दिखाने हैं?",
+  "udhar.noItems": "सिर्फ़ हिसाब",
+  "udhar.noItemsHint": "सिर्फ़ बिल का टोटल और पैसे",
+  "udhar.withItems": "आइटम के साथ",
+  "udhar.withItemsHint": "हर बिल के आइटम, मात्रा और दाम"
 }

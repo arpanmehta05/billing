@@ -493,6 +493,17 @@ export interface LedgerEntry {
   /** balance after this line; cancelled lines don't change it */
   balancePaise: number;
   cancelled: boolean;
+  /** customer khata, bill lines only: what was in the bill */
+  bill?: MiniBill;
+}
+
+/** A bill in short. Item amounts - discount + tax + round off = the bill total. */
+export interface MiniBill {
+  items: { name: string; qty: number; unit: string; pricePaise: number; amountPaise: number }[];
+  discountPaise: number;
+  /** GST added on top; 0 when prices already include it */
+  taxPaise: number;
+  roundOffPaise: number;
 }
 
 // ---- suppliers (what the shop owes) ----

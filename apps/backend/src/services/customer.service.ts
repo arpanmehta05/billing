@@ -1,6 +1,6 @@
 import { GSTIN_RE, RECEIPT_MODES, isIsoDate, likeEscape, normalizeMobile, todayIso } from '@bill/shared';
 import type {
-  Customer, CustomerInput, CustomerLedger, CustomerListQuery, CustomerListResult, LedgerEntry, PaymentInput,
+  Customer, CustomerInput, CustomerLedger, CustomerListQuery, CustomerListResult, LedgerEntry, MiniBill, PaymentInput,
 } from '@bill/shared';
 import type { Db } from '../db/connection.ts';
 
@@ -166,6 +166,21 @@ export function createCustomerService(db: Db) {
           FROM customer_payments WHERE customer_id = ?
         ORDER BY date, at, seq, id`) /* seq: in the same second, the sale before the money for it */.all(id, id) as (Omit<LedgerEntry, 'balancePaise' | 'cancelled' | 'debitPaise' | 'creditPaise'> &
           { debit: number; credit: number; cancelled: number })[];
+      const items = new Map<number, MiniBill['items']>();
+      for (const { billId, ...i } of db.prepare(`SELECT i.bill_id billId, i.name, i.qty, i.unit, i.price_paise pricePaise
+          FROM bill_items i JOIN bills b ON b.id = i.bill_id WHERE b.customer_id = ? AND b.payment_mode = 'credit' ORDER BY i.id`)
+        .all(id) as { billId: number; name: string; qty: number; unit: string; pricePaise: number }[]) {
+        if (!items.has(billId)) items.set(billId, []);
+        items.get(billId)!.push({ ...i, amountPaise: Math.round(i.qty * i.pricePaise) });
+      }
+      const extras = new Map((db.prepare(`SELECT id, discount_paise d, round_off_paise r FROM bills WHERE customer_id = ? AND payment_mode = 'credit'`)
+        .all(id) as { id: number; d: number; r: number }[]).map((b) => [b.id, b]));
+      const miniBill = (billId: number, total: number): MiniBill => {
+        const list = items.get(billId) ?? [];
+        const { d, r } = extras.get(billId)!;
+        // what is left over is the GST added on top (0 when prices include it)
+        return { items: list, discountPaise: d, roundOffPaise: r, taxPaise: total - r + d - list.reduce((s, i) => s + i.amountPaise, 0) };
+      };
       let bal = customer.openingBalancePaise;
       const entries: LedgerEntry[] = [];
       if (customer.openingBalancePaise) {
@@ -173,7 +188,8 @@ export function createCustomerService(db: Db) {
       }
       for (const r of raw) {
         if (!r.cancelled) bal += r.debit - r.credit;
-        entries.push({ kind: r.kind, id: r.id, date: r.date, ref: r.ref, debitPaise: r.debit, creditPaise: r.credit, balancePaise: bal, cancelled: !!r.cancelled });
+        entries.push({ kind: r.kind, id: r.id, date: r.date, ref: r.ref, debitPaise: r.debit, creditPaise: r.credit, balancePaise: bal, cancelled: !!r.cancelled,
+          ...(r.kind === 'bill' ? { bill: miniBill(r.id, r.debit) } : {}) });
       }
       return { customer, entries };
     },
