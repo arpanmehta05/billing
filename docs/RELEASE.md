@@ -28,7 +28,13 @@ The app checks every few hours, downloads quietly, and installs when the shop cl
 
 The update address is **built into the installer**. By default it is this project's GitHub Releases: **github.com/arpanmehta05/billing** (public repo; only the installer is published there, never the shop's data).
 
-**Publish a new version (GitHub, the default)**
+**Publish a new version with one button (works from a phone)**
+1. Raise `"version"` in `apps/backend/package.json` and, if you like, write what is new in `docs/release-notes/<version>.md`. Get both into `main`.
+2. github.com/arpanmehta05/billing → **Actions** → **Publish release** → **Run workflow** (branch `main`).
+
+GitHub builds the installer, runs the tests, installs and opens the app on Windows, and only then publishes. Every shop laptop updates itself after that.
+
+**Publish by hand from a Windows PC**
 1. Raise `"version"` in `apps/backend/package.json` (e.g. 1.0.0 → 1.0.1).
 2. Make a GitHub token: github.com → Settings → Developer settings → Fine-grained tokens → only this repo, permission *Contents: Read and write*.
 3. In PowerShell:
