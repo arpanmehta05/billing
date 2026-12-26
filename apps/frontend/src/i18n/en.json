@@ -515,5 +515,9 @@
   "f.salePrice": "Selling price (bechne ka daam) ₹",
   "f.qty": "Quantity (dukaan mein kitna hai)",
   "items.more": "More options",
-  "items.less": "Hide options"
+  "items.less": "Hide options",
+  "theme.sec": "Screen colour",
+  "theme.desc": "Changes at once. Printed bills are always black on white.",
+  "theme.dark": "Dark",
+  "theme.light": "Light"
 }
