@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { effectiveScheme, todayIso, expiryState, itemLabel, normalizeMobile, toPaise, fromPaise, GST_STATES, BILL_PAYMENT_MODES, calcBill, formatINR, isInterstate, isPct, lineDiscountPaise } from '@bill/shared';
 import type { CreateBillResult, Customer, PaymentMode, Product, ShopSettings } from '@bill/shared';
 import { api } from '../api/client';
-import { Trash2, Save, FilePlus2, ChevronDown, ChevronUp, BadgePercent, TriangleAlert } from 'lucide-react';
+import { Trash2, Save, FilePlus2, ChevronDown, ChevronUp, BadgePercent, TriangleAlert, Minus, Plus, Banknote, Smartphone, CreditCard, NotebookPen } from 'lucide-react';
 import { useT } from '../i18n';
 import Receipt from '../components/Receipt';
 import ItemSearch from '../components/ItemSearch';
+import QuickItem from '../components/QuickItem';
 import ExpiryTag from '../components/ExpiryTag';
 import CustomerFields from '../components/CustomerFields';
 
@@ -23,7 +24,11 @@ interface Line {
   /** line discount % (0-100) */
   disc: number;
   expiryDate: string | null;
+  /** added as a new item on this bill without a stock count: going below zero is expected, no warning */
+  uncounted?: boolean;
 }
+
+const PAY_ICON = { cash: Banknote, upi: Smartphone, card: CreditCard, credit: NotebookPen } as const;
 
 /** '' or junk -> 0, clamps to 0-100 */
 const pct = (v: string) => { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0; };
@@ -41,6 +46,10 @@ export default function Billing() {
   const [pay, setPay] = useState<PaymentMode>('cash');
   const [billDisc, setBillDisc] = useState('');
   const [showGst, setShowGst] = useState(false);
+  /** discount boxes stay out of the way until asked for */
+  const [showDisc, setShowDisc] = useState(false);
+  /** typed text of an item that isn't in Items yet: the quick "new item" boxes are open */
+  const [newItem, setNewItem] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState<CreateBillResult | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -59,15 +68,16 @@ export default function Billing() {
 
   useEffect(() => { api<ShopSettings>('settings:get').then(setShop).catch((e: Error) => setError(e.message)); }, []);
 
-  const add = (p: Product) => {
+  const add = (p: Product, qty = 1, uncounted = false) => {
     setCart((c) => {
       const i = c.findIndex((l) => l.productId === p.id);
-      if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l));
-      return [...c, { productId: p.id, name: itemLabel(p), unit: p.unit, pricePaise: p.salePricePaise, rate: fromPaise(p.salePricePaise), listPaise: p.salePricePaise, gstRate: p.gstRate, qty: 1, disc: 0, expiryDate: p.expiryDate }];
+      if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l));
+      return [...c, { productId: p.id, name: itemLabel(p), unit: p.unit, pricePaise: p.salePricePaise, rate: fromPaise(p.salePricePaise), listPaise: p.salePricePaise, gstRate: p.gstRate, qty, disc: 0, expiryDate: p.expiryDate, uncounted }];
     });
     setError('');
-    focusQty(p.id);
   };
+  const focusSearch = () => setTimeout(() => input.current?.focus(), 0);
+  const setQty = (i: number, qty: number) => setCart(cart.map((x, j) => (j === i ? { ...x, qty } : x)));
 
   // before the "GST from" date bills are still made without GST
   const scheme = shop ? effectiveScheme(shop, todayIso()) : 'unregistered';
@@ -91,7 +101,7 @@ export default function Billing() {
   const missing = [shop?.requireName && !name.trim() && t('bill.customer'), shop?.requirePhone && !phone.trim() && t('bill.phone')].filter(Boolean);
   const rateOk = (r: string) => r.trim() !== '' && Number.isFinite(Number(r)) && Number(r) >= 0;
   const udhaarNeeds = pay === 'credit' && !picked && (!name.trim() || !normalizeMobile(phone));
-  const canSave = !udhaarNeeds && cart.length > 0 && cart.every((l) => l.qty > 0 && isPct(l.disc) && rateOk(l.rate)) && !phoneBad && missing.length === 0;
+  const canSave = newItem === null && !udhaarNeeds && cart.length > 0 && cart.every((l) => l.qty > 0 && isPct(l.disc) && rateOk(l.rate)) && !phoneBad && missing.length === 0;
 
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -114,8 +124,8 @@ export default function Billing() {
   };
 
   const reset = () => {
-    setCart([]); setName(''); setPhone(''); setPicked(null); setAddress(''); setGstin(''); setState(''); setPay('cash'); setBillDisc(''); setShowGst(false); setDone(null); setError('');
-    setTimeout(() => input.current?.focus(), 0);
+    setCart([]); setName(''); setPhone(''); setPicked(null); setAddress(''); setGstin(''); setState(''); setPay('cash'); setBillDisc(''); setShowGst(false); setShowDisc(false); setNewItem(null); setDone(null); setError('');
+    focusSearch();
   };
 
   // re-bound every render so save() always sees the current cart
@@ -125,27 +135,36 @@ export default function Billing() {
     return () => window.removeEventListener('keydown', k);
   });
 
+  const negative = (done?.negativeStock ?? []).filter((n) => !cart.some((l) => l.uncounted && l.name === n));
+
   return (
     <div className="page">
+      <div className="page-head"><h1>{t('bill.title')}</h1></div>
       {error && <div className="error">{error}</div>}
 
       <div className="bill-grid">
         <section>
-          <ItemSearch big popular autoFocus inputRef={input} placeholder={t('bill.scan')} onPick={add} />
+          <ItemSearch big popular autoFocus inputRef={input} placeholder={t('bill.scan')}
+            onPick={(p) => { setNewItem(null); add(p); focusQty(p.id); }} onCreate={setNewItem} />
+          {newItem !== null && (
+            <QuickItem key={newItem} typed={newItem} askGst={applyTax}
+              onClose={() => { setNewItem(null); focusSearch(); }}
+              onAdded={(p, qty, stockKnown) => { setNewItem(null); add(p, qty, !stockKnown); focusSearch(); }} />
+          )}
 
-          <div className="card">
-            <table>
+          {(cart.length > 0 || newItem === null) && <div className="card">
+            {cart.length > 0 && <table className={`cart${showDisc ? ' with-disc' : ''}`}>
               <thead>
                 <tr>
                   <th>{t('col.name')}</th><th className="num">{t('col.rate')}</th>
-                  <th className="num">{t('col.qty')}</th><th className="num">{t('col.disc')}</th>
+                  <th className="num">{t('col.qty')}</th>{showDisc && <th className="num">{t('col.disc')}</th>}
                   <th className="num">{t('col.amount')}</th><th />
                 </tr>
               </thead>
               <tbody>
                 {cart.map((l, i) => (
                   <tr key={l.productId}>
-                    <td>{l.name}<div className="muted hint">{l.gstRate}% GST · {l.unit} <ExpiryTag date={l.expiryDate} /></div></td>
+                    <td>{l.name}<div className="muted hint">{applyTax && `${l.gstRate}% GST · `}{l.unit} <ExpiryTag date={l.expiryDate} /></div></td>
                     <td className="num">
                       <input className="input qty rate" type="number" min="0" step="0.01" value={l.rate} aria-label={t('col.rate')}
                         aria-invalid={!rateOk(l.rate)}
@@ -153,16 +172,20 @@ export default function Billing() {
                       {l.pricePaise !== l.listPaise && <div className="hint">{t('bill.listRate')} {formatINR(l.listPaise)}</div>}
                     </td>
                     <td className="num">
-                      <input className="input qty" type="number" min="0" step="any" value={l.qty}
+                      <div className="stepper">
+                      <button type="button" aria-label={t('bill.less')} disabled={l.qty <= 1} onClick={() => setQty(i, l.qty - 1)}><Minus size={16} /></button>
+                      <input className="input qty" type="number" min="0" step="any" value={l.qty} aria-label={t('col.qty')}
                         ref={(el) => { if (el) qtyRefs.current.set(l.productId, el); else qtyRefs.current.delete(l.productId); }}
                         onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); input.current?.focus(); } }}
-                        onChange={(e) => setCart(cart.map((x, j) => (j === i ? { ...x, qty: Number(e.target.value) } : x)))} />
+                        onChange={(e) => setQty(i, Number(e.target.value))} />
+                      <button type="button" aria-label={t('bill.more')} onClick={() => setQty(i, l.qty + 1)}><Plus size={16} /></button>
+                      </div>
                     </td>
-                    <td className="num">
+                    {showDisc && <td className="num">
                       <input className="input qty disc" type="number" min="0" max="100" step="any" value={l.disc || ''} placeholder="0"
                         aria-label={t('col.disc')}
                         onChange={(e) => setCart(cart.map((x, j) => (j === i ? { ...x, disc: pct(e.target.value) } : x)))} />
-                    </td>
+                    </td>}
                     <td className="num">
                       {totals ? formatINR(totals.lines[i].totalPaise) : ''}
                       {priced[i].discountPaise > 0 && <div className="hint ok-text">-{formatINR(priced[i].discountPaise)}</div>}
@@ -174,9 +197,15 @@ export default function Billing() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-            {cart.length === 0 && <div className="empty">{t('bill.empty')}</div>}
-          </div>
+            </table>}
+            {cart.length === 0 && (
+              <ol className="steps">
+                <li>{t('bill.step1')}</li>
+                <li>{t('bill.step2')}</li>
+                <li>{t('bill.step3')}</li>
+              </ol>
+            )}
+          </div>}
         </section>
 
         <aside className="summary card">
@@ -216,20 +245,24 @@ export default function Billing() {
           )}
           <div className="field">
             <label>{t('bill.payment')}</label>
-            <div className="chips">
-              {BILL_PAYMENT_MODES.map((m) => (
-                <button key={m} className={`chip${pay === m ? ' on' : ''}`} onClick={() => setPay(m)}>{t(`pay.${m}`)}</button>
-              ))}
+            <div className="pay-modes">
+              {BILL_PAYMENT_MODES.map((m) => {
+                const Icon = PAY_ICON[m];
+                return <button key={m} type="button" aria-pressed={pay === m} className={pay === m ? 'on' : ''} onClick={() => setPay(m)}><Icon size={18} />{t(`pay.${m}`)}</button>;
+              })}
             </div>
           </div>
-          <div className="field disc-row">
+          {!showDisc && (
+            <button type="button" className="btn link more" onClick={() => setShowDisc(true)}><BadgePercent size={16} />{t('bill.giveDiscount')}</button>
+          )}
+          {showDisc && <div className="field disc-row">
             <label htmlFor="bill-disc"><BadgePercent size={15} />{t('bill.discount')}</label>
             <div className="disc-input">
               <input id="bill-disc" className="input" type="number" min="0" max="100" step="any" placeholder="0"
                 value={billDisc} onChange={(e) => setBillDisc(e.target.value)} />
               <span>%</span>
             </div>
-          </div>
+          </div>}
           <hr />
           {discountTotal > 0 && (
             <div className="r-row ok-text"><span>{t('bill.discountGiven')}</span><span>-{formatINR(discountTotal)}</span></div>
@@ -259,7 +292,8 @@ export default function Billing() {
           )}
           {cart.length > 0 && missing.length > 0 && <div className="hint bad">{t('bill.needed')}: {missing.join(', ')}</div>}
           {cart.length > 0 && udhaarNeeds && <div className="hint bad">{t('udhar.needs')}</div>}
-          <button className="btn primary big" disabled={!canSave || saving} onClick={save}><Save size={18} />{t('bill.save')} <kbd>Ctrl+Enter</kbd></button>
+          {newItem !== null && <div className="hint">{t('quick.finish')}</div>}
+          <button className="btn cta big" disabled={!canSave || saving} onClick={save} title="Ctrl+Enter"><Save size={20} />{t('bill.save')}</button>
         </aside>
       </div>
 
@@ -268,7 +302,7 @@ export default function Billing() {
           bill={done}
           shop={shop}
           onClose={reset}
-          notice={done.negativeStock.length > 0 && <span className="bad">{t('bill.negWarn')} {done.negativeStock.join(', ')}</span>}
+          notice={negative.length > 0 && <span className="bad">{t('bill.negWarn')} {negative.join(', ')}</span>}
         >
           <button className="btn" onClick={reset}><FilePlus2 size={16} />{t('bill.new')}</button>
         </Receipt>

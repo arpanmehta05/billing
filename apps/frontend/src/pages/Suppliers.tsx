@@ -39,11 +39,11 @@ export default function Suppliers() {
             <span>{t('sup.totalToPay')} · {data.dueCount} {t('sup.suppliers')}</span>
             <b>{formatINR(data.totalDuePaise)}</b>
           </div>
-          <button className="btn" onClick={() => setAdding(true)}><Plus size={16} />{t('sup.add')}</button>
         </div>
       </div>
 
       <div className="toolbar">
+        <button className="btn primary" onClick={() => setAdding(true)}><Plus size={18} />{t('sup.add')}</button>
         <input className="input" placeholder={t('sup.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="seg">
           {(['balance', 'name'] as const).map((s) => (

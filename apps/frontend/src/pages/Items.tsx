@@ -51,13 +51,10 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
           <h1>{t('items.title')}</h1>
           <p>{t('items.subtitle')}</p>
         </div>
-        <div className="head-actions">
-          <button className="btn" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
-          <button className="btn primary" onClick={() => setEditing('new')}><Plus size={16} strokeWidth={2.5} />{t('items.add')}</button>
-        </div>
       </div>
 
       <div className="toolbar">
+        <button className="btn primary" onClick={() => setEditing('new')}><Plus size={18} strokeWidth={2.5} />{t('items.add')}</button>
         <input className="input" placeholder={t('items.search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         <select className="select cat-filter" value={category} aria-label={t('f.category')}
@@ -75,6 +72,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
         <button className={`chip${taxOnly ? ' on' : ''}`} onClick={() => { setTaxOnly(!taxOnly); setPage(1); }}>
           <FileWarning size={14} />{t('gst.filter')}
         </button>
+        <button className="btn link" onClick={() => setImporting(true)}><FileUp size={16} />{t('imp.button')}</button>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -83,7 +81,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
         <table>
           <thead>
             <tr>
-              <th>{t('col.name')}</th><th>{t('f.size')}</th><th>{t('f.category')}</th><th>{t('col.hsn')}</th><th>{t('col.unit')}</th>
+              <th>{t('col.name')}</th><th>{t('f.size')}</th><th className="hide-narrow">{t('f.category')}</th><th>{t('col.hsn')}</th><th>{t('col.unit')}</th>
               <th className="num">{t('col.price')}</th><th className="num">{t('col.gst')}</th>
               <th className="num">{t('col.stock')}</th><th className="num">{t('col.actions')}</th>
             </tr>
@@ -93,7 +91,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
               <tr key={p.id}>
                 <td>{p.name}{p.aliases && <div className="hint">{p.aliases}</div>}<ExpiryTag date={p.expiryDate} always={expOnly} /></td>
                 <td>{p.size ?? <span className="muted">—</span>}</td>
-                <td className="muted">{p.category ? t(`cat.${p.category}` as const) : '—'}</td>
+                <td className="muted hide-narrow">{p.category ? t(`cat.${p.category}` as const) : '—'}</td>
                 <td className={p.hsn?.trim() ? 'muted' : taxOnly ? 'bad-text' : 'muted'}>{p.hsn?.trim() || '—'}</td>
                 <td className="muted">{p.unit}</td>
                 <td className="num">{formatINR(p.salePricePaise)}</td>
@@ -101,7 +99,7 @@ export default function Items({ initialFilter }: { initialFilter?: ItemsFilter |
                 <td className="num">
                   <span className={`badge${p.currentStock <= p.minStockAlert ? ' low' : ''}`}>{p.currentStock}</span>
                 </td>
-                <td className="num">
+                <td className="num nowrap">
                   <button className="btn link" onClick={() => setEditing(p)}><Pencil size={14} />{t('edit')}</button>
                   <button className="btn link danger" onClick={() => remove(p)}><Trash2 size={14} />{t('delete')}</button>
                 </td>

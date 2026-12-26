@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, HandCoins, LayoutDashboard, Package, ReceiptText, ScrollText, Settings as SettingsIcon, Truck, Warehouse, type LucideIcon } from 'lucide-react';
+import { BarChart3, HandCoins, House, Package, Plus, ScrollText, Settings as SettingsIcon, Truck, Warehouse, type LucideIcon } from 'lucide-react';
 import Logo from './components/Logo';
 import { useT, type Key } from './i18n';
 import Billing from './pages/Billing';
@@ -14,17 +14,22 @@ import Udhaar from './pages/Udhaar';
 import UpdateChip from './components/UpdateChip';
 
 const NAV = [
-  { id: 'home', label: 'nav.home', icon: LayoutDashboard },
-  { id: 'billing', label: 'nav.billing', icon: ReceiptText },
-  { id: 'bills', label: 'nav.bills', icon: ScrollText },
-  { id: 'udhaar', label: 'nav.udhaar', icon: HandCoins },
-  { id: 'items', label: 'nav.items', icon: Package },
-  { id: 'purchases', label: 'nav.purchases', icon: Truck },
-  { id: 'suppliers', label: 'nav.suppliers', icon: Warehouse },
-  { id: 'reports', label: 'nav.reports', icon: BarChart3 },
-  { id: 'settings', label: 'nav.settings', icon: SettingsIcon },
-] as const satisfies readonly { id: string; label: Key; icon: LucideIcon }[];
-type Page = (typeof NAV)[number]['id'];
+  [
+    { id: 'home', label: 'nav.home', icon: House },
+    { id: 'bills', label: 'nav.bills', icon: ScrollText },
+    { id: 'udhaar', label: 'nav.udhaar', icon: HandCoins },
+  ],
+  [
+    { id: 'items', label: 'nav.items', icon: Package },
+    { id: 'purchases', label: 'nav.purchases', icon: Truck },
+    { id: 'suppliers', label: 'nav.suppliers', icon: Warehouse },
+  ],
+  [
+    { id: 'reports', label: 'nav.reports', icon: BarChart3 },
+    { id: 'settings', label: 'nav.settings', icon: SettingsIcon },
+  ],
+] as const satisfies readonly (readonly { id: string; label: Key; icon: LucideIcon }[])[];
+type Page = 'billing' | (typeof NAV)[number][number]['id'];
 
 export default function App() {
   const { t, lang, setLang } = useT();
@@ -32,34 +37,36 @@ export default function App() {
   // a screen can open Items with a filter already on (dashboard: expiring; settings: missing HSN/GST)
   const [itemsFilter, setItemsFilter] = useState<ItemsFilter | null>(null);
   const go = (p: Page, filter?: ItemsFilter) => { setItemsFilter(filter ?? null); setPage(p); };
-  const current = NAV.find((n) => n.id === page)!;
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><Logo size={36} compact /></div>
+        <div className="brand"><Logo size={34} /></div>
+        {/* the one thing done all day: always here, never mixed up with the list of old bills */}
+        <button className={`new-bill${page === 'billing' ? ' active' : ''}`} onClick={() => go('billing')} aria-current={page === 'billing' ? 'page' : undefined}>
+          <Plus size={20} strokeWidth={2.6} />{t('nav.billing')}
+        </button>
         <nav className="nav">
-          {NAV.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`nav-item${page === id ? ' active' : ''}`} onClick={() => go(id)}
-              title={t(label)} aria-current={page === id ? 'page' : undefined}>
-              <Icon size={20} strokeWidth={page === id ? 2.4 : 2} />
-              <span>{t(label)}</span>
-            </button>
+          {NAV.map((group) => (
+            <div key={group[0].id} className="nav-group">
+              {group.map(({ id, label, icon: Icon }) => (
+                <button key={id} className={`nav-item${page === id ? ' active' : ''}`} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}>
+                  <Icon size={20} />
+                  <span>{t(label)}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
+        <div className="side-foot">
+          <UpdateChip />
+          <div className="lang" role="group" aria-label="Language / भाषा">
+            <button className={lang === 'hi' ? 'on' : ''} onClick={() => setLang('hi')}>हिंदी</button>
+            <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>English</button>
+          </div>
+        </div>
       </aside>
       <div className="main">
-        <header className="topbar">
-          <div className="topbar-title"><current.icon size={18} />{t(current.label)}</div>
-          <div className="topbar-right">
-            <UpdateChip />
-            <Logo size={0} />
-            <div className="seg small">
-              <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
-              <button className={lang === 'hi' ? 'on' : ''} onClick={() => setLang('hi')}>हिं</button>
-            </div>
-          </div>
-        </header>
         <main className="content">
           {page === 'home' ? <Dashboard go={go} /> : page === 'billing' ? <Billing /> : page === 'bills' ? <Bills /> : page === 'udhaar' ? <Udhaar /> : page === 'items' ? <Items key={itemsFilter ?? ''} initialFilter={itemsFilter} /> : page === 'purchases' ? <Purchases /> : page === 'suppliers' ? <Suppliers /> : page === 'reports' ? <Reports /> : <Settings go={go} />}
         </main>

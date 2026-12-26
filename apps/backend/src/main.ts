@@ -18,7 +18,7 @@ function createWindow(): void {
     minWidth: 1024,
     minHeight: 640,
     title: 'BillSarthi',
-    backgroundColor: '#121416', // matches the dark theme: no white flash on start
+    backgroundColor: '#f2f5f3', // same as the screens' background: no flash on start
     icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

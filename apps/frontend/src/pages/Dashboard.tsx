@@ -41,14 +41,17 @@ export default function Dashboard({ go }: { go: Go }) {
       <div className="page-head">
         <div>
           <h1>{t('dash.title')}</h1>
-          <p>{formatShopDate(todayIso())} · {d.today.bills} {t('dash.billsToday')}</p>
-        </div>
-        <div className="head-actions">
-          <button className="btn icon" onClick={load} title={t('dash.refresh')} aria-label={t('dash.refresh')}><RefreshCw size={16} /></button>
-          <button className="btn primary" onClick={() => go('billing')}><ReceiptText size={16} />{t('dash.newBill')}</button>
+          <p>{formatShopDate(todayIso())} · {d.today.bills} {t('dash.billsToday')}
+            <button className="btn link" onClick={load}><RefreshCw size={14} />{t('dash.refresh')}</button></p>
         </div>
       </div>
       {error && <div className="error">{error}</div>}
+
+      <div className="tasks">
+        <button className="task lead" onClick={() => go('billing')}><ReceiptText size={26} /><span><b>{t('dash.newBill')}</b><small>{t('dash.newBillHint')}</small></span></button>
+        <button className="task" onClick={() => go('udhaar')}><HandCoins size={26} /><span><b>{t('dash.gotMoney')}</b><small>{t('dash.gotMoneyHint')}</small></span></button>
+        <button className="task" onClick={() => go('purchases')}><Truck size={26} /><span><b>{t('dash.gotStock')}</b><small>{t('dash.gotStockHint')}</small></span></button>
+      </div>
 
       <div className="kpis">
         <div className="kpi main">

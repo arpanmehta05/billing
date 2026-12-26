@@ -17,7 +17,7 @@ export function useAppInfo(): [AppInfo | null, (i: AppInfo) => void] {
   return [info, setInfo];
 }
 
-/** top bar: shows up only while an update downloads or is ready; never blocks billing */
+/** side menu: shows up only while an update downloads or is ready; never blocks billing */
 export default function UpdateChip() {
   const { t } = useT();
   const [info] = useAppInfo();
