@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="BillSarthi">
-  <rect width="100" height="100" rx="21" fill="#F3E3C8"/>
-  <!-- bahi khata: the red cloth-bound account book of every shop -->
-  <path d="M24 16H84V92H24Z" fill="#D3B988"/>
+  <rect width="100" height="100" rx="21" fill="#F6EBD3"/>
+  <!-- bahi khata: the cloth-bound account book of every shop -->
+  <path d="M24 16H84V92H24Z" fill="#D5C196"/>
   <path d="M24 14H81V89H24Z" fill="#fff"/>
-  <path d="M22 8H72A6 6 0 0 1 78 14V79A6 6 0 0 1 72 85H22A7 7 0 0 1 15 78V15A7 7 0 0 1 22 8Z" fill="#B8241C"/>
-  <path d="M22 8H28V85H22A7 7 0 0 1 15 78V15A7 7 0 0 1 22 8Z" fill="#8A1711"/>
+  <path d="M22 8H72A6 6 0 0 1 78 14V79A6 6 0 0 1 72 85H22A7 7 0 0 1 15 78V15A7 7 0 0 1 22 8Z" fill="#1E6B4F"/>
+  <path d="M22 8H28V85H22A7 7 0 0 1 15 78V15A7 7 0 0 1 22 8Z" fill="#123F2F"/>
   <path d="M15 71H78" stroke="#F9EFDC" stroke-width="4.500"/>
   <rect x="34" y="17" width="38" height="45" rx="3" fill="#F9EFDC"/>
-  <path d="M41 24.500H65M41 34H65M41 24.500H48C61.500 24.500 61.500 43.500 48 43.500H43L58 58" fill="none" stroke="#8A1711" stroke-width="5.500"/>
+  <path d="M41 24.500H65M41 34H65M41 24.500H48C61.500 24.500 61.500 43.500 48 43.500H43L58 58" fill="none" stroke="#123F2F" stroke-width="5.500"/>
 </svg>
