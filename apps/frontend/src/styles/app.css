@@ -1,44 +1,48 @@
 /* ==========================================================================
    BillSarthi: light counter theme for a hardware / sanitary shop.
-   White work area, bottle-green rail, marigold ONLY for "make / save a bill".
+   The colours of a bahi khata: pine green cloth, ivory paper, brick-red entries.
+   Ivory page, white cards, pine rail; the one ivory button on the rail is "New bill".
    Green = actions and money in, brick = udhaar to collect, red = wrong / low stock.
    Text is large on purpose. Printed bills stay black on white in Inter.
    ========================================================================== */
 :root {
   /* surfaces */
-  --bg: #f2f5f3;
-  --rail: #0e3b31;
-  --rail-2: #1a4d41;
-  --rail-ink: #cfe0da;
+  --bg: #f7f4ec;
+  --rail: #153f31;
+  --rail-2: #245645;
+  --rail-ink: #d6e4db;
   --surface: #ffffff;
-  --surface-2: #f5f8f6;
-  --surface-3: #e6ece8;
+  --surface-2: #fbf9f3;
+  --surface-3: #ece7da;
   --field: #ffffff;
-  --border: #dde5e0;
-  --border-strong: #b6c3bc;
+  --border: #e4decf;
+  --border-strong: #bdb6a4;
   /* text */
-  --ink: #14221d;
-  --ink-soft: #33443d;
-  --muted: #586860;
-  --muted-2: #6d7c75;
+  --ink: #1c2a23;
+  --ink-soft: #38463f;
+  --muted: #5b675f;
+  --muted-2: #677269;
   --text: var(--ink);
   /* green action */
-  --action: #0f6b52;
-  --action-hover: #0b5642;
-  --action-soft: #e3f1ec;
+  --action: #1e6b4f;
+  --action-hover: #17563f;
+  --action-soft: #e3efe7;
   --on-action: #ffffff;
-  /* marigold: new bill / save bill */
-  --cta: #f7b718;
-  --cta-hover: #ffc737;
-  --on-cta: #2b1f00;
+  /* new bill / save bill: the deepest green on the page */
+  --cta: #14553d;
+  --cta-hover: #0f4431;
+  --on-cta: #ffffff;
+  /* the New bill button on the rail */
+  --paper: #f6ebd3;
+  --paper-hover: #fff6e3;
   /* status */
-  --ok: #14784f;
-  --ok-soft: #e2f3ea;
-  --danger: #b8281f;
-  --danger-bg: #fbeae8;
+  --ok: #1e6b4f;
+  --ok-soft: #e3efe7;
+  --danger: #b3332a;
+  --danger-bg: #fbebe7;
   --danger-soft: var(--danger-bg);
-  --warn: #a34a08;
-  --warn-soft: #fdf0e1;
+  --warn: #9a4a1c;
+  --warn-soft: #faeee2;
 
   --radius: 6px;
   --radius-lg: 8px;
@@ -57,7 +61,7 @@ html, body { margin: 0; background: var(--bg); }
 html, body, #root { height: 100%; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-::selection { background: #bfe0d4; }
+::selection { background: #c9e2d3; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -66,25 +70,25 @@ b, strong { font-weight: 700; }
 /* ---- shell: labelled side menu ---- */
 .shell { display: grid; grid-template-columns: 212px 1fr; grid-template-rows: 100%; height: 100%; }
 .sidebar { background: var(--rail); color: var(--rail-ink); display: flex; flex-direction: column; padding: 16px 12px 12px; overflow-y: auto; }
-.sidebar :focus-visible { outline-color: var(--cta); }
+.sidebar :focus-visible { outline-color: var(--paper); }
 .brand { padding: 0 6px 16px; }
 .logo { display: flex; align-items: center; gap: 10px; }
 .logo img { display: block; }
 .logo-text { font-size: 21px; font-weight: 600; line-height: 1; color: #fff; }
 .logo-text b { font-weight: 600; }
 .new-bill { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: var(--radius);
-  background: var(--cta); color: var(--on-cta); font-size: 18px; font-weight: 700; cursor: pointer; }
-.new-bill:hover { background: var(--cta-hover); }
-.new-bill.active { box-shadow: 0 0 0 2px var(--rail), 0 0 0 4px var(--cta); }
+  background: var(--paper); color: var(--rail); font-size: 18px; font-weight: 700; cursor: pointer; }
+.new-bill:hover { background: var(--paper-hover); }
+.new-bill.active { box-shadow: 0 0 0 2px var(--rail), 0 0 0 4px var(--paper); }
 .nav { padding-top: 12px; }
 .nav-group { display: grid; gap: 2px; padding: 8px 0; }
 .nav-group + .nav-group { border-top: 1px solid var(--rail-2); }
 .nav-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: var(--radius);
   background: none; color: var(--rail-ink); font-size: 16.5px; font-weight: 500; text-align: left; cursor: pointer; }
 .nav-item:hover { background: var(--rail-2); color: #fff; }
-.nav-item.active { background: #fff; color: var(--rail); font-weight: 700; }
+.nav-item.active { background: var(--rail-2); color: #fff; font-weight: 700; }
 .side-foot { margin-top: auto; padding-top: 12px; display: grid; gap: 10px; }
-.lang { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #3b6b5f; border-radius: var(--radius); overflow: hidden; }
+.lang { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #3d6f5d; border-radius: var(--radius); overflow: hidden; }
 .lang button { border: 0; background: none; min-height: 34px; font-size: 14.5px; font-weight: 500; color: var(--rail-ink); cursor: pointer; }
 .lang button:hover { color: #fff; }
 .lang button.on { background: var(--rail-2); color: #fff; font-weight: 700; }
@@ -502,7 +506,7 @@ tr.struck td .badge, tr.struck td .btn { text-decoration: none; }
   border-radius: var(--radius); padding: 8px 12px; font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit; }
 .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 170px; }
 .bar { display: grid; grid-template-rows: auto 1fr auto; height: 100%; align-items: end; justify-items: center; gap: 4px; min-width: 0; }
-.bar i { width: 70%; max-width: 44px; background: var(--border-strong); border-radius: 4px 4px 0 0; align-self: end; }
+.bar i { width: 70%; max-width: 44px; background: #a9c9b7; border-radius: 4px 4px 0 0; align-self: end; }
 .bar.today i { background: var(--action); }
 .bar em { font-style: normal; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar span { font-size: 14px; color: var(--muted); font-weight: 600; }
